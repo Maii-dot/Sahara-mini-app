@@ -182,18 +182,74 @@
     }
     .sheet-backdrop.open { display: flex; }
     .sheet {
-      width: 100%; max-height: 80vh; overflow-y: auto;
-      background: var(--surface); border-top-left-radius: 20px; border-top-right-radius: 20px;
-      border-top: 1px solid var(--border); padding: 16px 16px calc(24px + env(safe-area-inset-bottom));
+      width: 100%; max-height: 82vh; overflow-y: auto;
+      background: #141419; border-top-left-radius: 22px; border-top-right-radius: 22px;
+      border-top: 1px solid var(--border); padding: 10px 16px calc(24px + env(safe-area-inset-bottom));
     }
-    .cart-row {
-      display: flex; justify-content: space-between; align-items: center; gap: 10px;
-      padding: 10px 0; border-bottom: 1px solid var(--border);
+    .sheet-handle {
+      width: 40px; height: 4px; border-radius: 999px;
+      background: rgba(255,255,255,0.22); margin: 0 auto 12px;
     }
-    .cart-qty { display: flex; align-items: center; gap: 8px; }
-    .cart-qty button {
-      width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--border);
-      background: var(--surface-2); color: var(--text); cursor: pointer; font-weight: 700;
+    .sheet-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 12px;
+    }
+    .sheet-title-wrap { display: flex; align-items: baseline; gap: 8px; }
+    .sheet-close {
+      background: none; border: 0; color: var(--muted);
+      font-size: 18px; cursor: pointer; padding: 4px;
+    }
+    .cart-item-card {
+      display: flex; gap: 12px; align-items: center;
+      background: #1c1c24; border: 1px solid var(--border);
+      border-radius: 14px; padding: 10px; margin-bottom: 10px;
+    }
+    .cart-thumb {
+      width: 56px; height: 56px; border-radius: 10px;
+      object-fit: cover; background: var(--surface-2); flex-shrink: 0;
+    }
+    .cart-meta { flex: 1; min-width: 0; }
+    .cart-name {
+      font-weight: 700; font-size: 14px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .cart-sub { color: var(--muted); font-size: 12px; margin-top: 3px; }
+    .cart-controls { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .cart-icon-btn {
+      width: 30px; height: 30px; border-radius: 999px;
+      border: 1px solid var(--border); background: #262632; color: var(--text);
+      cursor: pointer; font-size: 14px; font-weight: 700; display: grid; place-items: center;
+    }
+    .cart-icon-btn.plus {
+      background: var(--accent); color: #06131a; border-color: transparent;
+    }
+    .cart-qty-num { min-width: 18px; text-align: center; font-weight: 700; font-size: 13px; }
+    .cart-line-price {
+      min-width: 54px; text-align: right; font-weight: 800; font-size: 14px; color: var(--text);
+    }
+    .cart-summary {
+      margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .summary-row {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 13px; color: var(--muted);
+    }
+    .summary-row.total {
+      font-size: 16px; font-weight: 800; color: var(--text); margin-top: 2px;
+    }
+    .sheet-actions {
+      display: grid; grid-template-columns: 1fr 1.35fr; gap: 10px; margin-top: 14px;
+    }
+    .btn-ghost {
+      border: 1px solid var(--border); border-radius: 12px;
+      background: #22222c; color: var(--text); padding: 12px;
+      font-weight: 700; font-size: 13px; cursor: pointer;
+    }
+    .btn-primary-sheet {
+      border: 0; border-radius: 12px;
+      background: var(--accent); color: #06131a; padding: 12px;
+      font-weight: 800; font-size: 13px; cursor: pointer;
     }
   </style>
 </head>
@@ -297,14 +353,20 @@
 
   <div id="cartSheet" class="sheet-backdrop" aria-hidden="true">
     <div class="sheet">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-        <span class="section-title">Cart • កន្ត្រកទំនិញ</span>
-        <button id="closeSheet" class="muted" style="background:none;border:0;font-size:16px;cursor:pointer;">✕</button>
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <div class="sheet-title-wrap">
+          <span class="section-title">Cart</span>
+          <span id="cartCountLabel" class="muted">0 items</span>
+        </div>
+        <button id="closeSheet" class="sheet-close" aria-label="Close cart">✕</button>
       </div>
       <div id="cartItems"></div>
-      <button id="checkoutBtn" class="btn" style="margin-top:14px;padding:12px;">
-        ផ្ញើការបញ្ជាទិញទៅ Telegram
-      </button>
+      <div id="cartSummary" class="cart-summary"></div>
+      <div class="sheet-actions">
+        <button id="viewFullCartBtn" type="button" class="btn-ghost">បន្តទិញទៀត</button>
+        <button id="checkoutBtn" type="button" class="btn-primary-sheet">ផ្ញើការបញ្ជាទិញ</button>
+      </div>
     </div>
   </div>
 
@@ -362,10 +424,14 @@
       return Math.max(0, qty * product.unitPrice - discount);
     }
 
+    function formatMoney(amount) {
+      return `$${Number(amount).toFixed(2)}`;
+    }
+
     function formatPriceForQty(product, qty) {
       const total = getBundlePrice(product, qty);
       if (total === null) return product?.price || "សាកសួរ តម្លៃ";
-      return `${total}$`;
+      return formatMoney(total);
     }
 
     function updateModalOrderButton() {
@@ -551,23 +617,54 @@
 
     function renderCartSheet() {
       const box = document.getElementById("cartItems");
+      const summaryBox = document.getElementById("cartSummary");
+      const countLabel = document.getElementById("cartCountLabel");
+      const totalQty = cart.reduce((sum, item) => sum + item.qty, 0);
+      countLabel.textContent = `${totalQty} items`;
+
       if (!cart.length) {
-        box.innerHTML = `<div class="muted" style="padding:12px 0;">កន្ត្រកទំនិញទទេ។ Tap បញ្ជាទិញ on any product to add items.</div>`;
+        box.innerHTML = `<div class="muted" style="padding:14px 0;">កន្ត្រកទំនិញទទេ។ Tap បញ្ជាទិញ on any product to add items.</div>`;
+        summaryBox.innerHTML = "";
         return;
       }
-      box.innerHTML = cart.map(item => `
-        <div class="cart-row">
-          <div>
-            <div style="font-weight:700;">${item.name}</div>
-            <div class="muted">ចំណុះ: ${item.size} • ${item.priceLabel || item.price}</div>
+
+      box.innerHTML = cart.map(item => {
+        const lineTotal = getBundlePrice(item, item.qty);
+        const lineText = lineTotal === null ? item.price : formatMoney(lineTotal);
+        const minusIcon = item.qty <= 1 ? "🗑" : "−";
+        return `
+          <div class="cart-item-card">
+            <img class="cart-thumb" src="${item.image}" alt="${item.name}" onerror="this.style.display='none'">
+            <div class="cart-meta">
+              <div class="cart-name">${item.name}</div>
+              <div class="cart-sub">${item.size} • ${item.category}</div>
+            </div>
+            <div class="cart-controls">
+              <button type="button" class="cart-icon-btn" onclick="changeCartQty('${item.id}', -1)" aria-label="Decrease quantity">${minusIcon}</button>
+              <span class="cart-qty-num">${item.qty}</span>
+              <button type="button" class="cart-icon-btn plus" onclick="changeCartQty('${item.id}', 1)" aria-label="Increase quantity">+</button>
+            </div>
+            <div class="cart-line-price">${lineText}</div>
           </div>
-          <div class="cart-qty">
-            <button onclick="changeCartQty('${item.id}', -1)">−</button>
-            <span>${item.qty}</span>
-            <button onclick="changeCartQty('${item.id}', 1)">+</button>
-          </div>
-        </div>
-      `).join("");
+        `;
+      }).join("");
+
+      const numericTotals = cart.map(c => getBundlePrice(c, c.qty)).filter(v => v !== null);
+      if (numericTotals.length) {
+        const subtotal = numericTotals.reduce((a, b) => a + b, 0);
+        const delivery = 0;
+        const total = subtotal + delivery;
+        summaryBox.innerHTML = `
+          <div class="summary-row"><span>Subtotal</span><span>${formatMoney(subtotal)}</span></div>
+          <div class="summary-row"><span>Delivery (ដឹកជញ្ជូន)</span><span>Free ($0.00)</span></div>
+          <div class="summary-row total"><span>Total</span><span>${formatMoney(total)}</span></div>
+        `;
+      } else {
+        summaryBox.innerHTML = `
+          <div class="summary-row"><span>Delivery (ដឹកជញ្ជូន)</span><span>Free ($0.00)</span></div>
+          <div class="summary-row total"><span>Total</span><span>សាកសួរ តម្លៃ</span></div>
+        `;
+      }
     }
 
     window.changeCartQty = function(id, delta) {
@@ -590,10 +687,16 @@
       sheetEl.setAttribute("aria-hidden", "false");
     }
 
-    document.getElementById("cartBtn").addEventListener("click", openCartSheet);
-    document.getElementById("closeSheet").addEventListener("click", () => {
+    function closeCartSheet() {
       sheetEl.classList.remove("open");
       sheetEl.setAttribute("aria-hidden", "true");
+    }
+
+    document.getElementById("cartBtn").addEventListener("click", openCartSheet);
+    document.getElementById("closeSheet").addEventListener("click", closeCartSheet);
+    document.getElementById("viewFullCartBtn").addEventListener("click", closeCartSheet);
+    sheetEl.addEventListener("click", (e) => {
+      if (e.target === sheetEl) closeCartSheet();
     });
 
     document.getElementById("checkoutBtn").addEventListener("click", () => {
@@ -604,7 +707,7 @@
       }).join("\n");
       const numericTotals = cart.map(c => getBundlePrice(c, c.qty)).filter(v => v !== null);
       const totalLine = numericTotals.length
-        ? `\nTotal: ${numericTotals.reduce((a, b) => a + b, 0)}$`
+        ? `\nDelivery: Free ($0.00)\nTotal: ${formatMoney(numericTotals.reduce((a, b) => a + b, 0))}`
         : "";
       const fullSummary = summary + totalLine;
 
@@ -616,7 +719,7 @@
       const url = `https://t.me/saharacambodiabot?text=${encodeURIComponent("បញ្ជាទិញ Sahara:\n" + fullSummary)}`;
       cart = [];
       updateBadge();
-      sheetEl.classList.remove("open");
+      closeCartSheet();
       tg?.openTelegramLink ? tg.openTelegramLink(url) : window.open(url, "_blank");
     });
 

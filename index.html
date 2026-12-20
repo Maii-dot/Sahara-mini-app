@@ -37,7 +37,7 @@
     .carousel::-webkit-scrollbar { display: none; }
     .slide {
       flex: 0 0 92%; scroll-snap-align: start; position: relative;
-      border-radius: 14px; overflow: hidden; height: 170px; background: var(--surface-2);
+      border-radius: 14px; overflow: hidden; height: 170px; background: var(--surface-2); cursor: pointer;
     }
     .slide img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .slide-caption {
@@ -60,7 +60,7 @@
     }
     .mini-card img { width: 100%; height: 112px; object-fit: cover; display: block; }
     .mini-body { padding: 8px; }
-    .price { color: var(--accent); font-weight: 700; font-size: 12px; margin-top: 4px; }
+    .price { color: var(--accent); font-weight: 700; font-size: 12px; margin-top: 4px; white-space: nowrap; }
 
     .view-toggle { display: flex; gap: 4px; background: var(--surface); padding: 3px; border-radius: 8px; }
     .view-toggle button {
@@ -76,12 +76,18 @@
       background: var(--surface); border: 1px solid var(--border);
       border-radius: 12px; overflow: hidden; display: flex; flex-direction: column;
     }
-    .card img { width: 100%; height: 150px; object-fit: cover; background: var(--surface-2); }
+    .card img { width: 100%; height: 150px; object-fit: cover; background: var(--surface-2); cursor: pointer; }
     .card-body { padding: 10px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
     .btn {
       margin-top: auto; width: 100%; border: 0; border-radius: 9px;
       padding: 9px; font-weight: 700; cursor: pointer; background: var(--accent); color: #06131a;
     }
+
+    .panel {
+      display: none; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px; margin-top: 12px;
+    }
+    .panel.active { display: block; }
 
     .bottom-wrap {
       position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom));
@@ -107,6 +113,80 @@
       border-radius: 999px; background: var(--danger); color: #fff;
       font-size: 11px; font-weight: 700; display: grid; place-items: center; padding: 0 5px;
     }
+
+    /* Product Detail Modal */
+    .modal-overlay {
+      position: fixed; inset: 0; background: #ffffff; color: #111827;
+      z-index: 100; overflow-y: auto; display: none; padding-bottom: 100px;
+    }
+    .modal-overlay.open { display: block; }
+    .modal-hero { position: relative; width: 100%; height: 340px; background: #111; }
+    .modal-hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .modal-top-actions {
+      position: absolute; top: 14px; left: 14px; right: 14px;
+      display: flex; justify-content: space-between;
+    }
+    .icon-circle {
+      width: 36px; height: 36px; border-radius: 999px; border: 0;
+      background: rgba(0,0,0,0.45); color: #fff; font-size: 16px;
+      backdrop-filter: blur(8px); cursor: pointer; display: grid; place-items: center;
+    }
+    .modal-body { padding: 16px; }
+    .modal-title { font-size: 22px; font-weight: 800; margin: 0 0 4px; }
+    .modal-tag { font-size: 12px; color: #6b7280; letter-spacing: 0.04em; margin-bottom: 12px; }
+    .modal-price-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; gap: 8px; }
+    .modal-price { font-size: 20px; font-weight: 800; color: #0284c7; white-space: nowrap; }
+    .pill-tag {
+      background: #e0f2fe; color: #0369a1; font-size: 12px; font-weight: 600;
+      padding: 6px 12px; border-radius: 999px; white-space: nowrap;
+    }
+    .info-box {
+      border: 1px solid #e5e7eb; border-radius: 14px; padding: 14px; margin-bottom: 12px;
+    }
+    .info-label { font-size: 13px; color: #6b7280; margin-bottom: 8px; font-weight: 600; }
+    .spec-row { display: flex; justify-content: space-between; font-size: 14px; font-weight: 600; }
+    .desc-text { font-size: 14px; line-height: 1.65; color: #374151; margin: 0; }
+    .modal-bar {
+      position: fixed; left: 50%; transform: translateX(-50%);
+      bottom: calc(16px + env(safe-area-inset-bottom));
+      background: rgba(255,255,255,0.96); backdrop-filter: blur(12px);
+      border: 1px solid #e5e7eb; border-radius: 999px; padding: 6px 8px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.18);
+      display: flex; align-items: center; gap: 10px; z-index: 101;
+    }
+    .qty-control {
+      display: flex; align-items: center; gap: 12px;
+      background: #f3f4f6; border-radius: 999px; padding: 6px 12px;
+    }
+    .qty-btn {
+      width: 26px; height: 26px; border-radius: 999px; border: 0;
+      background: #fff; color: #111; font-size: 16px; font-weight: 700; cursor: pointer;
+    }
+    .modal-order-btn {
+      border: 0; border-radius: 999px; background: #111827; color: #fff;
+      padding: 11px 22px; font-weight: 700; font-size: 14px; cursor: pointer; white-space: nowrap;
+    }
+
+    /* Cart Sheet */
+    .sheet-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.65);
+      display: none; align-items: flex-end; z-index: 120;
+    }
+    .sheet-backdrop.open { display: flex; }
+    .sheet {
+      width: 100%; max-height: 80vh; overflow-y: auto;
+      background: var(--surface); border-top-left-radius: 20px; border-top-right-radius: 20px;
+      border-top: 1px solid var(--border); padding: 16px 16px calc(24px + env(safe-area-inset-bottom));
+    }
+    .cart-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 10px 0; border-bottom: 1px solid var(--border);
+    }
+    .cart-qty { display: flex; align-items: center; gap: 8px; }
+    .cart-qty button {
+      width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); cursor: pointer; font-weight: 700;
+    }
   </style>
 </head>
 <body>
@@ -115,24 +195,40 @@
     <input id="searchInput" class="search" type="search" placeholder="Search products / ស្វែងរក..." />
   </div>
 
-  <div id="carousel" class="carousel"></div>
-  <div id="dots" class="dots"></div>
+  <div id="homeView">
+    <div id="carousel" class="carousel"></div>
+    <div id="dots" class="dots"></div>
 
-  <div class="section-head">
-    <span class="section-title">Recently Viewed</span>
-    <button id="clearRecent" class="muted" style="background:none;border:0;cursor:pointer;">Clear All</button>
+    <div class="section-head">
+      <span class="section-title">Recently Viewed</span>
+      <button id="clearRecent" class="muted" style="background:none;border:0;cursor:pointer;">Clear All</button>
+    </div>
+    <div id="recentShelf" class="shelf"></div>
+
+    <div class="section-head">
+      <span id="catalogCount" class="muted"></span>
+      <div class="view-toggle">
+        <button data-cols="1">☰</button>
+        <button data-cols="2" class="active">⊞</button>
+        <button data-cols="3">⋮⋮⋮</button>
+      </div>
+    </div>
+    <div id="grid" class="grid"></div>
   </div>
-  <div id="recentShelf" class="shelf"></div>
 
-  <div class="section-head">
-    <span id="catalogCount" class="muted"></span>
-    <div class="view-toggle">
-      <button data-cols="1">☰</button>
-      <button data-cols="2" class="active">⊞</button>
-      <button data-cols="3">⋮⋮⋮</button>
+  <div id="ordersPanel" class="panel">
+    <div class="section-title" style="margin-bottom:8px;">Orders • ប្រវត្តិបញ្ជាទិញ</div>
+    <div id="ordersList" class="muted">No orders submitted yet.</div>
+  </div>
+
+  <div id="mePanel" class="panel">
+    <div class="section-title" style="margin-bottom:8px;">Me • គណនី & កន្លែងលក់</div>
+    <div id="meUser" style="margin-bottom:10px;font-weight:600;"></div>
+    <div class="muted" style="line-height:1.6;">
+      • Bot: @saharacambodiabot<br />
+      • Phnom Penh (Toul Kork & partner marts) & Siem Reap stockists
     </div>
   </div>
-  <div id="grid" class="grid"></div>
 
   <div class="bottom-wrap">
     <div class="nav-pill">
@@ -147,6 +243,56 @@
     </button>
   </div>
 
+  <div id="productModal" class="modal-overlay" aria-hidden="true">
+    <div class="modal-hero">
+      <img id="mImg" src="" alt="">
+      <div class="modal-top-actions">
+        <button id="mClose" class="icon-circle" aria-label="Close">✕</button>
+        <button id="mShare" class="icon-circle" aria-label="Share">↗</button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <h2 id="mTitle" class="modal-title"></h2>
+      <div id="mTag" class="modal-tag"></div>
+      <div class="modal-price-row">
+        <div id="mPrice" class="modal-price"></div>
+        <div id="mStock" class="pill-tag"></div>
+      </div>
+      <div class="info-box">
+        <div class="info-label">Specifications • លក្ខណៈសម្បត្តិ</div>
+        <div class="spec-row">
+          <span style="color:#6b7280;font-weight:400;">ចំណុះ (Capacity)</span>
+          <span id="mSize"></span>
+        </div>
+      </div>
+      <div class="info-box">
+        <div class="info-label">Description • ការពិពណ៌នា</div>
+        <p id="mDesc" class="desc-text"></p>
+      </div>
+    </div>
+    <div class="modal-bar">
+      <div class="qty-control">
+        <button id="qtyMinus" class="qty-btn">−</button>
+        <span id="qtyVal" style="font-weight:700; min-width:16px; text-align:center;">1</span>
+        <button id="qtyPlus" class="qty-btn">+</button>
+      </div>
+      <button id="mAddBtn" class="modal-order-btn">បញ្ជាទិញ</button>
+    </div>
+  </div>
+
+  <div id="cartSheet" class="sheet-backdrop" aria-hidden="true">
+    <div class="sheet">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <span class="section-title">Cart • កន្ត្រកទំនិញ</span>
+        <button id="closeSheet" class="muted" style="background:none;border:0;font-size:16px;cursor:pointer;">✕</button>
+      </div>
+      <div id="cartItems"></div>
+      <button id="checkoutBtn" class="btn" style="margin-top:14px;padding:12px;">
+        ផ្ញើការបញ្ជាទិញទៅ Telegram
+      </button>
+    </div>
+  </div>
+
   <script>
     const tg = window.Telegram?.WebApp;
     if (tg) { tg.ready(); tg.expand(); }
@@ -159,24 +305,27 @@
         size: "500ml",
         price: "តម្លៃ 6$ = 24000៛",
         stock: "In Stock",
-        subtitle: "សាប៊ូកក់សក់ សាហារ៉ា • ជួយកាត់បន្ថយការជ្រុះសក់ បំបាត់អង្គែ ធ្វើឱ្យសក់ទន់រលោង ពិសេសត្រជាក់ស្បែកក្បាលធ្វើឱ្យអារម្មណ៍ស្រស់ស្រាយក្រោយពីកក់រួច🍃❄️ ទិញ១ដប = 6$, ទិញ ២ដប = 11$ ដឹកជញ្ជូនដោយឥតគិតថ្លៃ",
+        subtitle: "សាប៊ូកក់សក់ សាហារ៉ា • ជួយកាត់បន្ថយការជ្រុះសក់ បំបាត់អង្គែ ធ្វើឱ្យសក់ទន់រលោង ពិសេសត្រជាក់ស្បែកក្បាល 🌿❄️",
         image: "./photo_2026-12-20_13-41-48.jpg"
       },
       {
         id: "bodywash",
         name: "សាប៊ូដុសខ្លួន",
         category: "Body Care",
-        size: "650ml",
-        price: "តម្លៃ 6$ = 24000៛",
+        size: "500ml",
+        price: "សាកសួរ តម្លៃ",
         stock: "In Stock",
-        subtitle: "សាប៊ូដុសខ្លួន សាហារ៉ា • មមាន gold collagen ជួយអោយស្បែកមានសំណើមភ្លឺរលោង និងសម្លាប់បាក់តេរីបាន99% 🚫🦠 ទិញ១ដប = 6$, ទិញ ២ដប = 11$ ដឹកជញ្ជូនដោយឥតគិតថ្លៃ",
+        subtitle: "សាប៊ូដុសខ្លួន សាហារ៉ា • មាន gold collagen ជួយអោយស្បែកមានសំណើមភ្លឺរលោង និងសម្លាប់បាក់តេរីបាន99% 🚫🦠",
         image: "./photo_2026-12-20_13-41-49.jpg"
       }
     ];
 
     let cart = [];
     let recentIds = JSON.parse(localStorage.getItem("sahara_recent") || '["shampoo","bodywash"]');
+    let orders = JSON.parse(localStorage.getItem("sahara_orders") || "[]");
     let activeCategory = "All";
+    let activeProduct = null;
+    let activeQty = 1;
 
     const carouselEl = document.getElementById("carousel");
     const dotsEl = document.getElementById("dots");
@@ -184,10 +333,22 @@
     const gridEl = document.getElementById("grid");
     const countEl = document.getElementById("catalogCount");
     const badgeEl = document.getElementById("cartBadge");
+    const modalEl = document.getElementById("productModal");
+    const sheetEl = document.getElementById("cartSheet");
+
+    function recordRecent(id) {
+      recentIds = [id, ...recentIds.filter(x => x !== id)].slice(0, 6);
+      localStorage.setItem("sahara_recent", JSON.stringify(recentIds));
+      renderRecent();
+    }
+
+    function updateBadge() {
+      badgeEl.textContent = cart.reduce((sum, c) => sum + c.qty, 0);
+    }
 
     function renderCarousel() {
       carouselEl.innerHTML = products.map(p => `
-        <div class="slide" onclick="addToCart('${p.id}')">
+        <div class="slide" onclick="openProductModal('${p.id}')">
           <img src="${p.image}" alt="${p.name}" onerror="this.style.display='none'">
           <div class="slide-caption">
             <div style="font-weight:800;">${p.name}</div>
@@ -205,7 +366,7 @@
     function renderRecent() {
       const items = recentIds.map(id => products.find(p => p.id === id)).filter(Boolean);
       recentEl.innerHTML = items.length ? items.map(p => `
-        <div class="mini-card" onclick="addToCart('${p.id}')">
+        <div class="mini-card" onclick="openProductModal('${p.id}')">
           <img src="${p.image}" alt="${p.name}" onerror="this.style.display='none'">
           <div class="mini-body">
             <div style="font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${p.name}</div>
@@ -223,38 +384,150 @@
         const matchQ = !q || `${p.name} ${p.subtitle} ${p.size}`.toLowerCase().includes(q);
         return matchCat && matchQ;
       });
-      countEl.textContent = `${filtered.length} products`;
+      const label = activeCategory === "All" ? `${filtered.length} products` : `${filtered.length} products • ${activeCategory}`;
+      countEl.textContent = label;
       gridEl.innerHTML = filtered.map(p => `
         <div class="card">
-          <img src="${p.image}" alt="${p.name}" onerror="this.style.display='none'">
+          <img src="${p.image}" alt="${p.name}" onclick="openProductModal('${p.id}')" onerror="this.style.display='none'">
           <div class="card-body">
             <div style="font-weight:700;font-size:14px;">${p.name}</div>
             <div class="price">${p.price}</div>
             <div class="muted">ចំណុះ: ${p.size}</div>
-            <button class="btn" onclick="addToCart('${p.id}')">បញ្ជាទិញ</button>
+            <button class="btn" onclick="openProductModal('${p.id}')">បញ្ជាទិញ</button>
           </div>
         </div>
       `).join("");
     }
 
-    window.addToCart = function(id) {
-      const item = products.find(p => p.id === id);
-      if (!item) return;
-      const existing = cart.find(c => c.id === id);
-      if (existing) existing.qty += 1;
-      else cart.push({ ...item, qty: 1 });
-      recentIds = [id, ...recentIds.filter(x => x !== id)].slice(0, 6);
-      localStorage.setItem("sahara_recent", JSON.stringify(recentIds));
-      badgeEl.textContent = cart.reduce((sum, c) => sum + c.qty, 0);
-      renderRecent();
+    window.openProductModal = function(id) {
+      const p = products.find(x => x.id === id);
+      if (!p) return;
+      activeProduct = p;
+      activeQty = 1;
+      recordRecent(id);
+      document.getElementById("mImg").src = p.image;
+      document.getElementById("mTitle").textContent = p.name;
+      document.getElementById("mTag").textContent = `#1 BEST SELLER • ${p.category.toUpperCase()}`;
+      document.getElementById("mPrice").textContent = p.price;
+      document.getElementById("mStock").textContent = p.stock;
+      document.getElementById("mSize").textContent = p.size;
+      document.getElementById("mDesc").textContent = p.subtitle;
+      document.getElementById("qtyVal").textContent = "1";
+      modalEl.classList.add("open");
+      modalEl.setAttribute("aria-hidden", "false");
     };
 
-    document.getElementById("cartBtn").addEventListener("click", () => {
-      if (!cart.length) return;
-      const lines = cart.map(c => `- ${c.name} (${c.size}) x${c.qty} [${c.price}]`).join("\n");
-      const url = `https://t.me/saharacambodiabot?text=${encodeURIComponent("បញ្ជាទិញ Sahara:\n" + lines)}`;
+    document.getElementById("mClose").addEventListener("click", () => {
+      modalEl.classList.remove("open");
+      modalEl.setAttribute("aria-hidden", "true");
+    });
+
+    document.getElementById("qtyMinus").addEventListener("click", () => {
+      if (activeQty > 1) {
+        activeQty -= 1;
+        document.getElementById("qtyVal").textContent = activeQty;
+      }
+    });
+
+    document.getElementById("qtyPlus").addEventListener("click", () => {
+      activeQty += 1;
+      document.getElementById("qtyVal").textContent = activeQty;
+    });
+
+    document.getElementById("mAddBtn").addEventListener("click", () => {
+      if (!activeProduct) return;
+      const existing = cart.find(c => c.id === activeProduct.id);
+      if (existing) existing.qty += activeQty;
+      else cart.push({ ...activeProduct, qty: activeQty });
+      updateBadge();
+      modalEl.classList.remove("open");
+      modalEl.setAttribute("aria-hidden", "true");
+      openCartSheet();
+    });
+
+    document.getElementById("mShare").addEventListener("click", () => {
+      const shareUrl = encodeURIComponent("https://t.me/saharacambodiabot");
+      const text = encodeURIComponent(`${activeProduct?.name || "Sahara Cambodia"} - ${activeProduct?.price || ""}`);
+      const url = `https://t.me/share/url?url=${shareUrl}&text=${text}`;
       tg?.openTelegramLink ? tg.openTelegramLink(url) : window.open(url, "_blank");
     });
+
+    function renderCartSheet() {
+      const box = document.getElementById("cartItems");
+      if (!cart.length) {
+        box.innerHTML = `<div class="muted" style="padding:12px 0;">កន្ត្រកទំនិញទទេ។ Tap បញ្ជាទិញ on any product to add items.</div>`;
+        return;
+      }
+      box.innerHTML = cart.map(item => `
+        <div class="cart-row">
+          <div>
+            <div style="font-weight:700;">${item.name}</div>
+            <div class="muted">ចំណុះ: ${item.size} • ${item.price}</div>
+          </div>
+          <div class="cart-qty">
+            <button onclick="changeCartQty('${item.id}', -1)">−</button>
+            <span>${item.qty}</span>
+            <button onclick="changeCartQty('${item.id}', 1)">+</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    window.changeCartQty = function(id, delta) {
+      const item = cart.find(c => c.id === id);
+      if (!item) return;
+      item.qty += delta;
+      if (item.qty <= 0) cart = cart.filter(c => c.id !== id);
+      updateBadge();
+      renderCartSheet();
+    };
+
+    function openCartSheet() {
+      renderCartSheet();
+      sheetEl.classList.add("open");
+      sheetEl.setAttribute("aria-hidden", "false");
+    }
+
+    document.getElementById("cartBtn").addEventListener("click", openCartSheet);
+    document.getElementById("closeSheet").addEventListener("click", () => {
+      sheetEl.classList.remove("open");
+      sheetEl.setAttribute("aria-hidden", "true");
+    });
+
+    document.getElementById("checkoutBtn").addEventListener("click", () => {
+      if (!cart.length) return;
+      const summary = cart.map(c => `- ${c.name} (${c.size}) x${c.qty} [${c.price}]`).join("\n");
+      orders.unshift({ date: new Date().toLocaleString(), summary });
+      orders = orders.slice(0, 15);
+      localStorage.setItem("sahara_orders", JSON.stringify(orders));
+      renderOrders();
+
+      const url = `https://t.me/saharacambodiabot?text=${encodeURIComponent("បញ្ជាទិញ Sahara:\n" + summary)}`;
+      cart = [];
+      updateBadge();
+      sheetEl.classList.remove("open");
+      tg?.openTelegramLink ? tg.openTelegramLink(url) : window.open(url, "_blank");
+    });
+
+    function renderOrders() {
+      const el = document.getElementById("ordersList");
+      if (!orders.length) {
+        el.innerHTML = "No orders submitted yet.";
+        return;
+      }
+      el.innerHTML = orders.map(o => `
+        <div style="padding:10px 0;border-bottom:1px solid var(--border);color:var(--text);font-size:13px;">
+          <div class="muted" style="margin-bottom:4px;">${o.date}</div>
+          <pre style="margin:0;white-space:pre-wrap;font-family:inherit;">${o.summary}</pre>
+        </div>
+      `).join("");
+    }
+
+    function renderMe() {
+      const u = tg?.initDataUnsafe?.user;
+      const name = u ? [u.first_name, u.last_name].filter(Boolean).join(" ") : "Telegram Customer";
+      document.getElementById("meUser").textContent = name;
+    }
 
     document.getElementById("searchInput").addEventListener("input", renderGrid);
     document.getElementById("clearRecent").addEventListener("click", () => {
@@ -276,6 +549,14 @@
         document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
         const tab = btn.dataset.tab;
+        const homeView = document.getElementById("homeView");
+        const ordersPanel = document.getElementById("ordersPanel");
+        const mePanel = document.getElementById("mePanel");
+
+        ordersPanel.classList.remove("active");
+        mePanel.classList.remove("active");
+        homeView.style.display = "block";
+
         if (tab === "categ") {
           const cats = ["All", ...new Set(products.map(p => p.category))];
           activeCategory = cats[(cats.indexOf(activeCategory) + 1) % cats.length];
@@ -283,6 +564,14 @@
         } else if (tab === "home") {
           activeCategory = "All";
           renderGrid();
+        } else if (tab === "orders") {
+          homeView.style.display = "none";
+          ordersPanel.classList.add("active");
+          renderOrders();
+        } else if (tab === "me") {
+          homeView.style.display = "none";
+          mePanel.classList.add("active");
+          renderMe();
         }
       });
     });
@@ -290,6 +579,8 @@
     renderCarousel();
     renderRecent();
     renderGrid();
+    renderOrders();
+    renderMe();
   </script>
 </body>
 </html>

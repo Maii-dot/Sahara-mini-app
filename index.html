@@ -24,12 +24,13 @@
   </style>
 </head>
 <body>
-<h2 id="greeting">Sahara Cambodia</h2>
-  <div style="border:1px solid #ddd; border-radius:12px; padding:14px; margin:14px 0;">
-    <strong>Sahara Shampoo & Body Wash</strong>
-    <p style="margin:6px 0 12px;">Tap below to inquire or share this Mini App.</p>
-    <button id="orderBtn">Order / Ask Price</button>
-  <button id="shareBtn" style="margin-left:8px; opacity:0.9;">Share App</button>
+  <h2 id="greeting">Sahara Cambodia</h2>
+  <p style="margin:4px 0 14px; opacity:0.85;">Choose a product to inquire or share the app.</p>
+
+  <div id="menu" style="display:grid; gap:12px;"></div>
+
+  <div style="margin-top:14px;">
+    <button id="shareBtn" style="opacity:0.92;">Share App</button>
   </div>
 
   <script>
@@ -42,9 +43,45 @@
       document.getElementById("greeting").textContent = `Hello, ${user.first_name}!`;
     }
 
-    document.getElementById("orderBtn").addEventListener("click", () => {
-      // Opens your bot chat with a prefilled link/intent or shows instructions
-      tg.openTelegramLink("https://t.me/SaharaCambodiabot");
+    const products = [
+      {
+        name: "Sahara Shampoo",
+        subtitle: "សាប៊ូកក់សក់សារ៉ា • Daily scalp & hair care",
+        price: "Ask Price",
+        image: "./photo_2026-12-20_13-41-48.jpg"
+      },
+      {
+        name: "Sahara Body Wash",
+        subtitle: "សាប៊ូដុសខ្លួនសារ៉ា • Fresh local formula",
+        price: "Ask Price",
+        image: "./photo_2026-12-20_13-41-49.jpg"
+      }
+    ];
+
+    const menuEl = document.getElementById("menu");
+
+    products.forEach((item) => {
+      const card = document.createElement("div");
+      card.style.cssText = "border:1px solid rgba(255,255,255,0.16); border-radius:12px; padding:14px;";
+
+      card.innerHTML = `
+        <img src="${item.image}" alt="${item.name}"
+             style="width:100%; max-height:180px; object-fit:cover; border-radius:8px; margin-bottom:10px;"
+             onerror="this.style.display='none'">
+        <div style="display:flex; justify-content:space-between; gap:8px; align-items:baseline;">
+          <strong>${item.name}</strong>
+          <span style="font-size:14px; opacity:0.85;">${item.price}</span>
+        </div>
+        <p style="margin:6px 0 12px; font-size:14px; opacity:0.9;">${item.subtitle}</p>
+        <button type="button" class="order-item">Order / Ask Price</button>
+      `;
+
+      card.querySelector(".order-item").addEventListener("click", () => {
+        const msg = encodeURIComponent(`Hi Sahara Cambodia, I want to ask about: ${item.name}`);
+        tg.openTelegramLink(`https://t.me/SaharaCambodiabot?text=${msg}`);
+      });
+
+      menuEl.appendChild(card);
     });
 
     document.getElementById("shareBtn").addEventListener("click", () => {

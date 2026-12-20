@@ -64,7 +64,7 @@
       const card = document.createElement("div");
       card.style.cssText = "border:1px solid rgba(255,255,255,0.16); border-radius:12px; padding:14px;";
 
-            card.innerHTML = `
+                 card.innerHTML = `
         <img src="${item.image}" alt="${item.name}"
              style="width:100%; max-height:180px; object-fit:cover; border-radius:8px; margin-bottom:10px;"
              onerror="this.style.display='none'">
@@ -72,9 +72,9 @@
           <strong>${item.name}</strong>
           <span style="font-size:14px; opacity:0.85; white-space:nowrap;">${item.price}</span>
         </div>
-        <p style="margin:4px 0 6px; font-size:13px; opacity:0.75;">Size: ${item.size}</p>
+        <p style="margin:4px 0 6px; font-size:13px; opacity:0.75;">ចំណុះ: ${item.size}</p>
         <p style="margin:0 0 12px; font-size:14px; opacity:0.9;">${item.subtitle}</p>
-        <button type="button" class="order-item">Order / Ask Price</button>
+        <button type="button" class="order-item">បញ្ជាទិញ</button>
       `;
 
       card.querySelector(".order-item").addEventListener("click", () => {

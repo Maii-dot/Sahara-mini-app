@@ -13,6 +13,8 @@
       --text: #f5f5f7;
       --muted: #9a9aa6;
       --accent: #38bdf8;
+      --indigo: #6366f1;
+      --indigo-2: #4f46e5;
       --danger: #ef4444;
       --border: rgba(255,255,255,0.1);
     }
@@ -251,6 +253,122 @@
       background: var(--accent); color: #06131a; padding: 12px;
       font-weight: 800; font-size: 13px; cursor: pointer;
     }
+
+    /* Full-Screen Checkout Flow */
+    .checkout-screen {
+      position: fixed; inset: 0; background: #07070b; color: var(--text);
+      z-index: 200; overflow-y: auto; display: none;
+      padding: 14px 16px calc(116px + env(safe-area-inset-bottom));
+    }
+    .checkout-screen.open { display: block; }
+    .co-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .co-back {
+      width: 38px; height: 38px; border-radius: 999px;
+      border: 1px solid var(--border); background: #16161f; color: var(--text);
+      font-size: 18px; cursor: pointer; display: grid; place-items: center;
+    }
+    .co-brand { text-align: center; }
+    .co-brand-title { font-weight: 800; font-size: 14px; letter-spacing: 0.08em; }
+    .co-brand-sub { font-size: 11px; color: var(--muted); }
+    .co-title { font-size: 26px; font-weight: 800; margin: 4px 0 14px; }
+
+    .stepper {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      margin-bottom: 22px; position: relative;
+    }
+    .step-item { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .step-circle {
+      width: 30px; height: 30px; border-radius: 999px;
+      background: #1b1b24; border: 1px solid var(--border); color: var(--muted);
+      font-weight: 800; font-size: 13px; display: grid; place-items: center;
+    }
+    .step-item.active .step-circle {
+      background: var(--indigo); border-color: var(--indigo); color: #fff;
+    }
+    .step-item.done .step-circle {
+      background: #1d4ed8; border-color: #3b82f6; color: #fff;
+    }
+    .step-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .step-item.active .step-label { color: #818cf8; }
+
+    .co-section-label {
+      font-size: 12px; font-weight: 800; letter-spacing: 0.08em;
+      color: var(--muted); text-transform: uppercase; margin: 18px 0 10px;
+    }
+    .co-card {
+      background: #16161e; border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 16px; padding: 14px;
+    }
+    .co-delivery-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .co-customer-name { font-size: 16px; font-weight: 800; margin-bottom: 6px; }
+    .co-line { font-size: 13px; color: #d4d4de; margin-top: 5px; display: flex; gap: 6px; align-items: center; }
+    .co-pin { color: #a5b4fc; font-weight: 600; font-size: 12px; margin-top: 8px; }
+    .co-edit-btn {
+      border: 0; border-radius: 10px; background: #2d2b4e; color: #a5b4fc;
+      padding: 7px 14px; font-weight: 700; font-size: 13px; cursor: pointer;
+    }
+
+    .co-form { display: grid; gap: 10px; margin-top: 12px; }
+    .co-input, .co-textarea, .co-select {
+      width: 100%; background: #101016; border: 1px solid var(--border);
+      color: var(--text); border-radius: 12px; padding: 11px 13px; font-size: 14px;
+      font-family: inherit;
+    }
+    .co-textarea { min-height: 76px; resize: vertical; }
+    .co-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .timing-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .timing-btn {
+      border-radius: 14px; padding: 13px 12px; font-weight: 700; font-size: 13px;
+      cursor: pointer; border: 1px solid #3f3f52; background: transparent; color: var(--text);
+    }
+    .timing-btn.active {
+      background: var(--indigo); border-color: var(--indigo); color: #fff;
+    }
+
+    .promo-row { display: flex; gap: 8px; align-items: center; }
+    .promo-apply {
+      border: 0; border-radius: 11px; background: #272733; color: var(--text);
+      padding: 10px 16px; font-weight: 700; font-size: 13px; cursor: pointer; white-space: nowrap;
+    }
+
+    .order-accordion-head {
+      display: flex; justify-content: space-between; align-items: center;
+      cursor: pointer; font-weight: 700; font-size: 14px;
+    }
+    .order-accordion-items { margin-top: 10px; display: none; border-top: 1px solid var(--border); padding-top: 10px; }
+    .order-accordion-items.open { display: block; }
+    .co-summary-list { display: grid; gap: 8px; margin-top: 12px; }
+    .co-summary-row { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+    .co-summary-row.total { font-size: 17px; font-weight: 800; color: var(--text); padding-top: 6px; }
+    .co-zone { color: #818cf8; font-size: 13px; font-weight: 700; margin-top: 10px; }
+
+    .pay-option {
+      display: flex; align-items: center; gap: 12px; padding: 14px;
+      border-radius: 16px; background: #16161e; border: 1.5px solid rgba(255,255,255,0.1);
+      cursor: pointer; margin-bottom: 10px;
+    }
+    .pay-option.active { border-color: var(--indigo); background: #19192b; }
+    .pay-icon {
+      width: 42px; height: 42px; border-radius: 12px; background: #262636;
+      display: grid; place-items: center; font-size: 20px; flex-shrink: 0;
+    }
+
+    .co-bottom-bar {
+      position: fixed; left: 0; right: 0; bottom: 0;
+      padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
+      background: rgba(11, 11, 16, 0.95); backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border); z-index: 210;
+    }
+    .co-pay-btn {
+      width: 100%; border: 0; border-radius: 16px; padding: 15px 18px;
+      background: linear-gradient(90deg, var(--indigo-2), var(--indigo));
+      color: #fff; font-weight: 800; font-size: 15px; cursor: pointer;
+    }
+    .co-error { color: #f87171; font-size: 12px; margin-top: 6px; }
   </style>
 </head>
 <body>
@@ -370,6 +488,144 @@
     </div>
   </div>
 
+  <!-- Full Checkout Screen (Delivery -> Payment -> Confirm) -->
+  <div id="checkoutScreen" class="checkout-screen" aria-hidden="true">
+    <div class="co-header">
+      <button id="coBackBtn" type="button" class="co-back" aria-label="Back">‹</button>
+      <div class="co-brand">
+        <div class="co-brand-title">SAHARA CAMBODIA</div>
+        <div class="co-brand-sub">mini app</div>
+      </div>
+      <div style="width:38px;"></div>
+    </div>
+
+    <div class="co-title">Checkout</div>
+
+    <div class="stepper">
+      <div class="step-item active" data-step-indicator="1">
+        <div class="step-circle">1</div>
+        <div class="step-label">Delivery</div>
+      </div>
+      <div class="step-item" data-step-indicator="2">
+        <div class="step-circle">2</div>
+        <div class="step-label">Payment</div>
+      </div>
+      <div class="step-item" data-step-indicator="3">
+        <div class="step-circle">3</div>
+        <div class="step-label">Confirm</div>
+      </div>
+    </div>
+
+    <!-- Step 1: Delivery -->
+    <div id="coStep1">
+      <div class="co-section-label">Delivery Info</div>
+      <div class="co-card">
+        <div id="coDeliverySummaryView">
+          <div class="co-delivery-top">
+            <div>
+              <div id="coDispName" class="co-customer-name">Customer</div>
+              <div class="co-line">📞 <span id="coDispPhone">Not set</span></div>
+              <div class="co-line">📍 <span id="coDispAddress">Not set</span></div>
+              <div id="coPinStatus" class="co-pin">📍 Tap Edit to add delivery info</div>
+            </div>
+            <button id="coEditBtn" type="button" class="co-edit-btn">Edit</button>
+          </div>
+        </div>
+
+        <div id="coDeliveryForm" class="co-form" style="display:none;">
+          <input id="coNameInput" class="co-input" type="text" placeholder="Full Name / ឈ្មោះពេញ *" />
+          <input id="coPhoneInput" class="co-input" type="tel" placeholder="Phone Number (e.g. 086 525 989) *" />
+          <input id="coAddressInput" class="co-input" type="text" placeholder="Street / Sangkat / Khan (e.g. Toul Kork, Hanoi St) *" />
+          <div class="co-row-2">
+            <select id="coCityInput" class="co-select">
+              <option value="Phnom Penh">Phnom Penh</option>
+              <option value="Siem Reap">Siem Reap</option>
+              <option value="Battambang">Battambang</option>
+              <option value="Sihanoukville">Sihanoukville</option>
+              <option value="Other Province">Other Province</option>
+            </select>
+            <input id="coPinInput" class="co-input" type="text" placeholder="Google Maps link / pin (optional)" />
+          </div>
+          <div style="display:flex;gap:8px;justify-content:flex-end;">
+            <button id="coCancelEditBtn" type="button" class="btn-ghost" style="padding:9px 14px;">Cancel</button>
+            <button id="coSaveDeliveryBtn" type="button" class="btn-primary-sheet" style="padding:9px 16px;">Save Info</button>
+          </div>
+        </div>
+        <div id="coDeliveryError" class="co-error"></div>
+      </div>
+
+      <div class="timing-row">
+        <button id="deliverNowBtn" type="button" class="timing-btn active">Deliver Now</button>
+        <button id="scheduleBtn" type="button" class="timing-btn">Schedule for Later</button>
+      </div>
+      <div id="scheduleWrap" style="display:none;margin-top:10px;">
+        <input id="scheduleTimeInput" class="co-input" type="text" placeholder="Preferred time (e.g. Tomorrow 2:00 PM)" />
+      </div>
+
+      <div class="co-card" style="margin-top:12px;">
+        <textarea id="coNoteInput" class="co-textarea" placeholder="Note (optional)"></textarea>
+      </div>
+
+      <div class="co-section-label">Promo Code</div>
+      <div class="co-card promo-row">
+        <input id="promoInput" class="co-input" type="text" placeholder="Promo code" style="border:0;background:transparent;padding:4px 0;" />
+        <button id="promoApplyBtn" type="button" class="promo-apply">Apply</button>
+      </div>
+      <div id="promoMsg" class="muted" style="margin-top:6px;"></div>
+
+      <div class="co-section-label">Your Order</div>
+      <div class="co-card">
+        <div id="coOrderAccordionHead" class="order-accordion-head">
+          <span id="coOrderItemsCount">🛒 0 items</span>
+          <span id="coOrderChevron">⌄</span>
+        </div>
+        <div id="coOrderAccordionItems" class="order-accordion-items"></div>
+        <div id="coSummaryBreakdown" class="co-summary-list"></div>
+      </div>
+      <div id="coZoneLabel" class="co-zone">Zone: $2</div>
+    </div>
+
+    <!-- Step 2: Payment -->
+    <div id="coStep2" style="display:none;">
+      <div class="co-section-label">Payment Method</div>
+      <div class="pay-option active" data-pay="KHQR Pay">
+        <div class="pay-icon">📱</div>
+        <div>
+          <div style="font-weight:800;font-size:14px;">KHQR Pay · Scan to pay</div>
+          <div class="muted">All banks supported (ABA, ACLEDA, Wing, ...)</div>
+        </div>
+      </div>
+      <div class="pay-option" data-pay="Cash on Delivery">
+        <div class="pay-icon">💵</div>
+        <div>
+          <div style="font-weight:800;font-size:14px;">Cash on Delivery (COD)</div>
+          <div class="muted">Pay USD or KHR when rider arrives</div>
+        </div>
+      </div>
+
+      <div class="co-section-label">Order Summary</div>
+      <div class="co-card">
+        <div id="coStep2Summary" class="co-summary-list" style="margin-top:0;"></div>
+      </div>
+    </div>
+
+    <!-- Step 3: Confirm -->
+    <div id="coStep3" style="display:none;">
+      <div class="co-section-label">Confirm & Send Order</div>
+      <div class="co-card" style="display:grid;gap:10px;">
+        <div id="coConfirmDetails" style="font-size:13px;line-height:1.65;white-space:pre-wrap;"></div>
+        <div id="khqrBox" class="info-box" style="background:#101018;border-color:rgba(129,140,248,0.35);margin:0;">
+          <div style="font-weight:700;font-size:13px;color:#a5b4fc;margin-bottom:4px;">KHQR Reference</div>
+          <div class="muted">Attach your KHQR payment screenshot inside @saharacambodiabot after sending this order.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="co-bottom-bar">
+      <button id="coPrimaryBtn" type="button" class="co-pay-btn">Continue to Payment</button>
+    </div>
+  </div>
+
   <script>
     const tg = window.Telegram?.WebApp;
     tg?.ready?.();
@@ -419,12 +675,32 @@
         .replace(/>/g, "&gt;");
     }
 
+    const tgUser = tg?.initDataUnsafe?.user;
+    const defaultCustomerName = tgUser
+      ? [tgUser.first_name, tgUser.last_name].filter(Boolean).join(" ")
+      : "Telegram Customer";
+
     let cart = [];
     let recentIds = readStorageJSON("sahara_recent", ["shampoo", "bodywash"]);
     let orders = readStorageJSON("sahara_orders", []);
+    let deliveryInfo = readStorageJSON("sahara_delivery_info", {
+      name: defaultCustomerName,
+      phone: "",
+      address: "",
+      city: "Phnom Penh",
+      pin: ""
+    });
+
     let activeCategory = "All";
     let activeProduct = null;
     let activeQty = 1;
+
+    // Checkout state
+    let coStep = 1;
+    let deliveryTiming = "Deliver Now";
+    let paymentMethod = "KHQR Pay";
+    let promoDiscount = 0;
+    let appliedPromoCode = "";
 
     const carouselEl = document.getElementById("carousel");
     const dotsEl = document.getElementById("dots");
@@ -434,6 +710,7 @@
     const badgeEl = document.getElementById("cartBadge");
     const modalEl = document.getElementById("productModal");
     const sheetEl = document.getElementById("cartSheet");
+    const checkoutScreenEl = document.getElementById("checkoutScreen");
     const homeViewEl = document.getElementById("homeView");
     const ordersPanelEl = document.getElementById("ordersPanel");
     const mePanelEl = document.getElementById("mePanel");
@@ -455,6 +732,41 @@
     function getBundlePrice(product, qty) {
       if (!product?.unitPrice) return null;
       return getSubtotalForQty(qty, product.unitPrice);
+    }
+
+    function computeCartPricing() {
+      const totalQty = getTotalQtyFromCart();
+      const numericItems = cart.filter(c => typeof c.unitPrice === "number");
+      if (!numericItems.length) {
+        return {
+          totalQty,
+          rawSum: 0,
+          bundleDiscount: 0,
+          promoDiscount: 0,
+          subtotal: 0,
+          delivery: getDeliveryFee(totalQty),
+          total: 0,
+          hasNumeric: false
+        };
+      }
+      const totalQtyForPrice = numericItems.reduce((sum, c) => sum + c.qty, 0);
+      const rawSum = numericItems.reduce((sum, c) => sum + c.unitPrice * c.qty, 0);
+      const bundleDiscount = Math.floor(totalQtyForPrice / 2);
+      const afterBundle = Math.max(0, rawSum - bundleDiscount);
+      const validPromo = Math.min(promoDiscount, afterBundle);
+      const subtotal = Math.max(0, afterBundle - validPromo);
+      const delivery = getDeliveryFee(totalQty);
+      const total = subtotal + delivery;
+      return {
+        totalQty,
+        rawSum,
+        bundleDiscount,
+        promoDiscount: validPromo,
+        subtotal,
+        delivery,
+        total,
+        hasNumeric: true
+      };
     }
 
     function formatMoney(amount) {
@@ -660,8 +972,8 @@
       const box = document.getElementById("cartItems");
       const summaryBox = document.getElementById("cartSummary");
       const countLabel = document.getElementById("cartCountLabel");
-      const totalQty = getTotalQtyFromCart();
-      countLabel.textContent = `${totalQty} items`;
+      const pricing = computeCartPricing();
+      countLabel.textContent = `${pricing.totalQty} items`;
 
       if (!cart.length) {
         box.innerHTML = `<div class="muted" style="padding:14px 0;">កន្ត្រកទំនិញទទេ។ Tap បញ្ជាទិញ on any product to add items.</div>`;
@@ -691,31 +1003,22 @@
         `;
       }).join("");
 
-      const numericItems = cart.filter(c => typeof c.unitPrice === "number");
-      if (numericItems.length) {
-        const totalQtyForPrice = numericItems.reduce((sum, c) => sum + c.qty, 0);
-        const rawSum = numericItems.reduce((sum, c) => sum + c.unitPrice * c.qty, 0);
-        const bundleDiscount = Math.floor(totalQtyForPrice / 2);
-        const subtotal = Math.max(0, rawSum - bundleDiscount);
-        const delivery = getDeliveryFee(totalQty);
-        const total = subtotal + delivery;
-
-        const discountRow = bundleDiscount > 0
-          ? `<div class="summary-row"><span>Bundle discount (បញ្ចុះតម្លៃ)</span><span>−${formatMoney(bundleDiscount)}</span></div>`
+      if (pricing.hasNumeric) {
+        const discountRow = pricing.bundleDiscount > 0
+          ? `<div class="summary-row"><span>Bundle discount (បញ្ចុះតម្លៃ)</span><span>−${formatMoney(pricing.bundleDiscount)}</span></div>`
           : "";
-
-        const deliveryText = delivery === 0 ? "Free ($0.00)" : formatMoney(delivery);
+        const deliveryText = pricing.delivery === 0 ? "Free ($0.00)" : formatMoney(pricing.delivery);
 
         summaryBox.innerHTML = `
-          <div class="summary-row"><span>Subtotal (${totalQty} items)</span><span>${formatMoney(rawSum)}</span></div>
+          <div class="summary-row"><span>Subtotal (${pricing.totalQty} items)</span><span>${formatMoney(pricing.rawSum)}</span></div>
           ${discountRow}
           <div class="summary-row"><span>Delivery (ដឹកជញ្ជូន)</span><span>${deliveryText}</span></div>
-          <div class="summary-row total"><span>Total</span><span>${formatMoney(total)}</span></div>
+          <div class="summary-row total"><span>Total</span><span>${formatMoney(pricing.total)}</span></div>
         `;
       } else {
-        const delivery = getDeliveryFee(totalQty);
+        const deliveryText = pricing.delivery === 0 ? "Free ($0.00)" : formatMoney(pricing.delivery);
         summaryBox.innerHTML = `
-          <div class="summary-row"><span>Delivery (ដឹកជញ្ជូន)</span><span>${delivery === 0 ? "Free ($0.00)" : formatMoney(delivery)}</span></div>
+          <div class="summary-row"><span>Delivery (ដឹកជញ្ជូន)</span><span>${deliveryText}</span></div>
           <div class="summary-row total"><span>Total</span><span>សាកសួរ តម្លៃ</span></div>
         `;
       }
@@ -753,31 +1056,240 @@
       if (e.target === sheetEl) closeCartSheet();
     });
 
-    document.getElementById("checkoutBtn").addEventListener("click", () => {
+    /* Checkout Flow Helpers */
+    function renderDeliveryCard() {
+      document.getElementById("coDispName").textContent = deliveryInfo.name || "Customer";
+      document.getElementById("coDispPhone").textContent = deliveryInfo.phone || "Add phone number";
+      const addrParts = [deliveryInfo.address, deliveryInfo.city].filter(Boolean).join(", ");
+      document.getElementById("coDispAddress").textContent = addrParts || "Add delivery address";
+      document.getElementById("coPinStatus").textContent = deliveryInfo.pin
+        ? `📍 Delivery pin saved (${deliveryInfo.pin})`
+        : "📍 Delivery pin optional";
+    }
+
+    function openDeliveryForm(forceOpen = false) {
+      document.getElementById("coNameInput").value = deliveryInfo.name || "";
+      document.getElementById("coPhoneInput").value = deliveryInfo.phone || "";
+      document.getElementById("coAddressInput").value = deliveryInfo.address || "";
+      document.getElementById("coCityInput").value = deliveryInfo.city || "Phnom Penh";
+      document.getElementById("coPinInput").value = deliveryInfo.pin || "";
+      document.getElementById("coDeliveryForm").style.display = "grid";
+      if (!forceOpen) {
+        document.getElementById("coDeliverySummaryView").style.display = "none";
+      }
+      document.getElementById("coDeliveryError").textContent = "";
+    }
+
+    function closeDeliveryForm() {
+      document.getElementById("coDeliveryForm").style.display = "none";
+      document.getElementById("coDeliverySummaryView").style.display = "block";
+    }
+
+    function setCheckoutStep(step) {
+      coStep = step;
+      document.getElementById("coStep1").style.display = step === 1 ? "block" : "none";
+      document.getElementById("coStep2").style.display = step === 2 ? "block" : "none";
+      document.getElementById("coStep3").style.display = step === 3 ? "block" : "none";
+
+      document.querySelectorAll("[data-step-indicator]").forEach(el => {
+        const s = Number(el.dataset.stepIndicator);
+        el.classList.toggle("active", s === step);
+        el.classList.toggle("done", s < step);
+      });
+
+      const pricing = computeCartPricing();
+      const btn = document.getElementById("coPrimaryBtn");
+      if (step === 1) {
+        btn.textContent = "Continue to Payment";
+      } else if (step === 2) {
+        const totalStr = pricing.hasNumeric ? formatMoney(pricing.total) : "Order";
+        btn.textContent = paymentMethod === "KHQR Pay"
+          ? `Pay ${totalStr} with KHQR`
+          : `Review Order (${totalStr})`;
+      } else {
+        btn.textContent = "Confirm & Send Order";
+      }
+
+      renderCheckoutSummaries();
+    }
+
+    function renderCheckoutSummaries() {
+      const pricing = computeCartPricing();
+      document.getElementById("coOrderItemsCount").textContent = `🛒 ${pricing.totalQty} items`;
+
+      document.getElementById("coOrderAccordionItems").innerHTML = cart.map(c => {
+        const line = typeof c.unitPrice === "number" ? formatMoney(c.unitPrice * c.qty) : c.price;
+        return `<div class="co-summary-row"><span>${c.name} (${c.size}) ×${c.qty}</span><span>${line}</span></div>`;
+      }).join("");
+
+      const estDelivery = deliveryTiming === "Deliver Now"
+        ? "2-4 hours"
+        : (document.getElementById("scheduleTimeInput").value.trim() || "Scheduled");
+
+      const breakdownHtml = `
+        <div class="co-summary-row"><span>Subtotal</span><span>${formatMoney(pricing.rawSum)}</span></div>
+        ${pricing.bundleDiscount > 0 ? `<div class="co-summary-row"><span>Bundle discount</span><span>−${formatMoney(pricing.bundleDiscount)}</span></div>` : ""}
+        ${pricing.promoDiscount > 0 ? `<div class="co-summary-row"><span>Promo (${appliedPromoCode})</span><span>−${formatMoney(pricing.promoDiscount)}</span></div>` : ""}
+        <div class="co-summary-row"><span>Delivery</span><span>${pricing.delivery === 0 ? "Free ($0.00)" : formatMoney(pricing.delivery)}</span></div>
+        <div class="co-summary-row"><span>Est. delivery</span><span>${estDelivery}</span></div>
+        <div class="co-summary-row total"><span>Total</span><span>${formatMoney(pricing.total)}</span></div>
+      `;
+      document.getElementById("coSummaryBreakdown").innerHTML = breakdownHtml;
+      document.getElementById("coStep2Summary").innerHTML = breakdownHtml;
+      document.getElementById("coZoneLabel").textContent = `Zone: ${pricing.delivery === 0 ? "Free ($0)" : formatMoney(pricing.delivery)}`;
+
+      const note = document.getElementById("coNoteInput").value.trim();
+      document.getElementById("coConfirmDetails").textContent = [
+        `Name: ${deliveryInfo.name || "-"}`,
+        `Phone: ${deliveryInfo.phone || "-"}`,
+        `Address: ${[deliveryInfo.address, deliveryInfo.city].filter(Boolean).join(", ") || "-"}`,
+        deliveryInfo.pin ? `Pin: ${deliveryInfo.pin}` : null,
+        `Timing: ${deliveryTiming}${deliveryTiming === "Schedule for Later" && document.getElementById("scheduleTimeInput").value.trim() ? ` (${document.getElementById("scheduleTimeInput").value.trim()})` : ""}`,
+        note ? `Note: ${note}` : null,
+        `Payment: ${paymentMethod}`,
+        `Total: ${formatMoney(pricing.total)}`
+      ].filter(Boolean).join("\n");
+
+      document.getElementById("khqrBox").style.display = paymentMethod === "KHQR Pay" ? "block" : "none";
+    }
+
+    function openCheckoutScreen() {
       if (!cart.length) return;
-      const totalQty = getTotalQtyFromCart();
-      const summary = cart.map(c => {
+      closeCartSheet();
+      renderDeliveryCard();
+      if (!deliveryInfo.phone || !deliveryInfo.address) {
+        openDeliveryForm(true);
+      } else {
+        closeDeliveryForm();
+      }
+      setCheckoutStep(1);
+      checkoutScreenEl.classList.add("open");
+      checkoutScreenEl.setAttribute("aria-hidden", "false");
+    }
+
+    function closeCheckoutScreen() {
+      checkoutScreenEl.classList.remove("open");
+      checkoutScreenEl.setAttribute("aria-hidden", "true");
+    }
+
+    document.getElementById("checkoutBtn").addEventListener("click", openCheckoutScreen);
+    document.getElementById("coBackBtn").addEventListener("click", () => {
+      if (coStep > 1) {
+        setCheckoutStep(coStep - 1);
+      } else {
+        closeCheckoutScreen();
+        openCartSheet();
+      }
+    });
+
+    document.getElementById("coEditBtn").addEventListener("click", () => openDeliveryForm(false));
+    document.getElementById("coCancelEditBtn").addEventListener("click", closeDeliveryForm);
+    document.getElementById("coSaveDeliveryBtn").addEventListener("click", () => {
+      const name = document.getElementById("coNameInput").value.trim();
+      const phone = document.getElementById("coPhoneInput").value.trim();
+      const address = document.getElementById("coAddressInput").value.trim();
+      const city = document.getElementById("coCityInput").value;
+      const pin = document.getElementById("coPinInput").value.trim();
+      if (!name || !phone || !address) {
+        document.getElementById("coDeliveryError").textContent = "Please fill in Name, Phone, and Address.";
+        return;
+      }
+      deliveryInfo = { name, phone, address, city, pin };
+      localStorage.setItem("sahara_delivery_info", JSON.stringify(deliveryInfo));
+      renderDeliveryCard();
+      closeDeliveryForm();
+    });
+
+    document.getElementById("deliverNowBtn").addEventListener("click", () => {
+      deliveryTiming = "Deliver Now";
+      document.getElementById("deliverNowBtn").classList.add("active");
+      document.getElementById("scheduleBtn").classList.remove("active");
+      document.getElementById("scheduleWrap").style.display = "none";
+      renderCheckoutSummaries();
+    });
+
+    document.getElementById("scheduleBtn").addEventListener("click", () => {
+      deliveryTiming = "Schedule for Later";
+      document.getElementById("scheduleBtn").classList.add("active");
+      document.getElementById("deliverNowBtn").classList.remove("active");
+      document.getElementById("scheduleWrap").style.display = "block";
+      renderCheckoutSummaries();
+    });
+
+    document.getElementById("scheduleTimeInput").addEventListener("input", renderCheckoutSummaries);
+
+    document.getElementById("promoApplyBtn").addEventListener("click", () => {
+      const code = document.getElementById("promoInput").value.trim().toUpperCase();
+      const msgEl = document.getElementById("promoMsg");
+      if (!code) {
+        promoDiscount = 0;
+        appliedPromoCode = "";
+        msgEl.textContent = "";
+      } else if (code === "SAHARA1") {
+        promoDiscount = 1;
+        appliedPromoCode = code;
+        msgEl.textContent = "Applied SAHARA1 (−$1.00)";
+      } else {
+        promoDiscount = 0;
+        appliedPromoCode = "";
+        msgEl.textContent = "Promo code not recognized (2-for-$11 bundle is already applied).";
+      }
+      renderCheckoutSummaries();
+    });
+
+    document.getElementById("coOrderAccordionHead").addEventListener("click", () => {
+      const itemsEl = document.getElementById("coOrderAccordionItems");
+      const open = itemsEl.classList.toggle("open");
+      document.getElementById("coOrderChevron").textContent = open ? "⌃" : "⌄";
+    });
+
+    document.querySelectorAll(".pay-option").forEach(opt => {
+      opt.addEventListener("click", () => {
+        document.querySelectorAll(".pay-option").forEach(o => o.classList.remove("active"));
+        opt.classList.add("active");
+        paymentMethod = opt.dataset.pay;
+        setCheckoutStep(2);
+      });
+    });
+
+    document.getElementById("coPrimaryBtn").addEventListener("click", () => {
+      if (coStep === 1) {
+        if (!deliveryInfo.phone || !deliveryInfo.address) {
+          openDeliveryForm(true);
+          document.getElementById("coDeliveryError").textContent = "Please save your phone number and delivery address first.";
+          return;
+        }
+        setCheckoutStep(2);
+        return;
+      }
+      if (coStep === 2) {
+        setCheckoutStep(3);
+        return;
+      }
+
+      // Step 3: Submit Order
+      const pricing = computeCartPricing();
+      const note = document.getElementById("coNoteInput").value.trim();
+      const scheduleTime = document.getElementById("scheduleTimeInput").value.trim();
+
+      const itemLines = cart.map(c => {
         const lineRaw = typeof c.unitPrice === "number" ? formatMoney(c.unitPrice * c.qty) : (c.price || "");
         return `- ${c.name} (${c.size}) x${c.qty} [${lineRaw}]`;
       }).join("\n");
 
-      const numericItems = cart.filter(c => typeof c.unitPrice === "number");
-      let totalLine = "";
-      if (numericItems.length) {
-        const totalQtyForPrice = numericItems.reduce((sum, c) => sum + c.qty, 0);
-        const rawSum = numericItems.reduce((sum, c) => sum + c.unitPrice * c.qty, 0);
-        const bundleDiscount = Math.floor(totalQtyForPrice / 2);
-        const subtotal = Math.max(0, rawSum - bundleDiscount);
-        const delivery = getDeliveryFee(totalQty);
-        const total = subtotal + delivery;
-
-        totalLine =
-          (bundleDiscount > 0 ? `\nDiscount: -${formatMoney(bundleDiscount)}` : "") +
-          `\nDelivery: ${delivery === 0 ? "Free ($0.00)" : formatMoney(delivery)}` +
-          `\nTotal: ${formatMoney(total)}`;
-      }
-
-      const fullSummary = summary + totalLine;
+      const fullSummary = [
+        itemLines,
+        pricing.bundleDiscount > 0 ? `Bundle discount: -${formatMoney(pricing.bundleDiscount)}` : null,
+        pricing.promoDiscount > 0 ? `Promo (${appliedPromoCode}): -${formatMoney(pricing.promoDiscount)}` : null,
+        `Delivery: ${pricing.delivery === 0 ? "Free ($0.00)" : formatMoney(pricing.delivery)}`,
+        `Total: ${formatMoney(pricing.total)}`,
+        `Payment: ${paymentMethod}`,
+        `Customer: ${deliveryInfo.name} (${deliveryInfo.phone})`,
+        `Address: ${[deliveryInfo.address, deliveryInfo.city].filter(Boolean).join(", ")}`,
+        deliveryInfo.pin ? `Pin: ${deliveryInfo.pin}` : null,
+        `Timing: ${deliveryTiming}${deliveryTiming === "Schedule for Later" && scheduleTime ? ` (${scheduleTime})` : ""}`,
+        note ? `Note: ${note}` : null
+      ].filter(Boolean).join("\n");
 
       orders.unshift({ date: new Date().toLocaleString(), summary: fullSummary });
       orders = orders.slice(0, 15);
@@ -786,8 +1298,12 @@
 
       const url = `https://t.me/saharacambodiabot?text=${encodeURIComponent("បញ្ជាទិញ Sahara:\n" + fullSummary)}`;
       cart = [];
+      promoDiscount = 0;
+      appliedPromoCode = "";
+      document.getElementById("promoInput").value = "";
+      document.getElementById("coNoteInput").value = "";
       updateBadge();
-      closeCartSheet();
+      closeCheckoutScreen();
       tg?.openTelegramLink ? tg.openTelegramLink(url) : window.open(url, "_blank");
     });
 

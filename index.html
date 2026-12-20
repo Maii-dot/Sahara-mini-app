@@ -296,8 +296,8 @@
     <div class="section-title" style="margin-bottom:8px;">Me • គណនី & កន្លែងលក់</div>
     <div id="meUser" style="margin-bottom:10px;font-weight:600;"></div>
     <div class="muted" style="line-height:1.6;">
-      • Bot: @saharacambodiabot<br />
-      • Phnom Penh (Toul Kork & partner marts) & Siem Reap stockists
+      - Bot: @saharacambodiabot<br />
+      - Phnom Penh (Toul Kork & partner marts) & Siem Reap stockists
     </div>
   </div>
 
@@ -385,7 +385,7 @@
         price: "តម្លៃ 6$ = 24000៛",
         stock: "In Stock",
         keywords: "សាប៊ូកក់សក់ កក់សក់ សាប៊ូ សាហារ៉ា shampoo hair care scalp dandruff 500ml 6$",
-        subtitle: "សាប៊ូកក់សក់ សាហារ៉ា • ជួយកាត់បន្ថយការជ្រុះសក់ បំបាត់អង្គែ ធ្វើឱ្យសក់ទន់រលោង ពិសេសត្រជាក់ស្បែកក្បាល 🌿❄️ទិញ១ដប = 6$, ទិញ ២ដប = 11$ ដឹកជញ្ជូនដោយឥតគិតថ្លៃ",
+        subtitle: "សាប៊ូកក់សក់ សាហារ៉ា • ជួយកាត់បន្ថយការជ្រុះសក់ បំបាត់អង្គែ ធ្វើឱ្យសក់ទន់រលោង ពិសេសត្រជាក់ស្បែកក្បាល 🌿❄️ទិញ១ដប = 6$ (+ដឹក 2$ = 8$), ទិញ ២ដប = 11$ ដឹកជញ្ជូនដោយឥតគិតថ្លៃ",
         image: "./photo_2026-12-20_13-41-48.jpg"
       },
       {
@@ -397,14 +397,31 @@
         price: "តម្លៃ 6$ = 24000៛",
         stock: "In Stock",
         keywords: "សាប៊ូដុសខ្លួន ដុសខ្លួន សាប៊ូ សាហារ៉ា body wash shower gel gold collagen bacteria 500ml 650ml",
-        subtitle: "សាប៊ូដុសខ្លួន សាហារ៉ា • មាន gold collagen ជួយអោយស្បែកមានសំណើមភ្លឺរលោង និងសម្លាប់បាក់តេរីបាន99% 🚫🦠ទិញ១ដប = 6$, ទិញ ២ដប = 11$ ដឹកជញ្ជូនដោយឥតគិតថ្លៃ",
+        subtitle: "សាប៊ូដុសខ្លួន សាហារ៉ា • មាន gold collagen ជួយអោយស្បែកមានសំណើមភ្លឺរលោង និងសម្លាប់បាក់តេរីបាន99% 🚫🦠ទិញ១ដប = 6$ (+ដឹក 2$ = 8$), ទិញ ២ដប = 11$ ដឹកជញ្ជូនដោយឥតគិតថ្លៃ",
         image: "./photo_2026-12-20_13-41-49.jpg"
       }
     ];
 
+    function readStorageJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function escapeAttr(str = "") {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
     let cart = [];
-    let recentIds = JSON.parse(localStorage.getItem("sahara_recent") || '["shampoo","bodywash"]');
-    let orders = JSON.parse(localStorage.getItem("sahara_orders") || "[]");
+    let recentIds = readStorageJSON("sahara_recent", ["shampoo", "bodywash"]);
+    let orders = readStorageJSON("sahara_orders", []);
     let activeCategory = "All";
     let activeProduct = null;
     let activeQty = 1;
@@ -417,11 +434,27 @@
     const badgeEl = document.getElementById("cartBadge");
     const modalEl = document.getElementById("productModal");
     const sheetEl = document.getElementById("cartSheet");
+    const homeViewEl = document.getElementById("homeView");
+    const ordersPanelEl = document.getElementById("ordersPanel");
+    const mePanelEl = document.getElementById("mePanel");
+
+    function getTotalQtyFromCart() {
+      return cart.reduce((sum, item) => sum + item.qty, 0);
+    }
+
+    function getSubtotalForQty(totalQty, unitPrice = 6) {
+      if (totalQty <= 0) return 0;
+      const discount = Math.floor(totalQty / 2);
+      return Math.max(0, totalQty * unitPrice - discount);
+    }
+
+    function getDeliveryFee(totalQty) {
+      return totalQty >= 2 ? 0 : (totalQty === 1 ? 2 : 0);
+    }
 
     function getBundlePrice(product, qty) {
       if (!product?.unitPrice) return null;
-      const discount = Math.floor(qty / 2);
-      return Math.max(0, qty * product.unitPrice - discount);
+      return getSubtotalForQty(qty, product.unitPrice);
     }
 
     function formatMoney(amount) {
@@ -441,8 +474,16 @@
         btn.textContent = "បញ្ជាទិញ";
         return;
       }
-      const total = getBundlePrice(activeProduct, activeQty);
-      btn.textContent = total === null ? "បញ្ជាទិញ" : `បញ្ជាទិញ ${total}$`;
+      const subtotal = getBundlePrice(activeProduct, activeQty);
+      if (subtotal === null) {
+        btn.textContent = "បញ្ជាទិញ";
+        return;
+      }
+      const delivery = getDeliveryFee(activeQty);
+      const total = subtotal + delivery;
+      btn.textContent = delivery > 0
+        ? `បញ្ជាទិញ ${total}$ (ដឹក ${delivery}$)`
+        : `បញ្ជាទិញ ${total}$ (ដឹកឥតគិតថ្លៃ)`;
     }
 
     function setCategory(cat) {
@@ -460,13 +501,13 @@
     }
 
     function updateBadge() {
-      badgeEl.textContent = cart.reduce((sum, c) => sum + c.qty, 0);
+      badgeEl.textContent = getTotalQtyFromCart();
     }
 
     function renderCarousel() {
       carouselEl.innerHTML = products.map(p => `
         <div class="slide" onclick="openProductModal('${p.id}')">
-          <img src="${p.image}" alt="${p.name}" onerror="this.style.display='none'">
+          <img src="${p.image}" alt="${escapeAttr(p.name)}" onerror="this.style.display='none'">
           <div class="slide-caption">
             <div style="font-weight:800;">${p.name}</div>
             <div class="muted">${p.price} • ចំណុះ: ${p.size}</div>
@@ -484,7 +525,7 @@
       const items = recentIds.map(id => products.find(p => p.id === id)).filter(Boolean);
       recentEl.innerHTML = items.length ? items.map(p => `
         <div class="mini-card" onclick="openProductModal('${p.id}')">
-          <img src="${p.image}" alt="${p.name}" onerror="this.style.display='none'">
+          <img src="${p.image}" alt="${escapeAttr(p.name)}" onerror="this.style.display='none'">
           <div class="mini-body">
             <div style="font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${p.name}</div>
             <div class="price">${p.price}</div>
@@ -528,7 +569,7 @@
       gridEl.innerHTML = filtered.length
         ? filtered.map(p => `
             <div class="card">
-              <img src="${p.image}" alt="${p.name}" onclick="openProductModal('${p.id}')" onerror="this.style.display='none'">
+              <img src="${p.image}" alt="${escapeAttr(p.name)}" onclick="openProductModal('${p.id}')" onerror="this.style.display='none'">
               <div class="card-body">
                 <div style="font-weight:700;font-size:14px;">${p.name}</div>
                 <div class="price">${p.price}</div>
@@ -543,9 +584,9 @@
     }
 
     document.getElementById("searchInput").addEventListener("input", () => {
-      document.getElementById("ordersPanel").classList.remove("active");
-      document.getElementById("mePanel").classList.remove("active");
-      document.getElementById("homeView").style.display = "block";
+      ordersPanelEl.classList.remove("active");
+      mePanelEl.classList.remove("active");
+      homeViewEl.style.display = "block";
       document.querySelectorAll(".nav-btn").forEach(b => {
         b.classList.toggle("active", b.dataset.tab === "home");
       });
@@ -619,7 +660,7 @@
       const box = document.getElementById("cartItems");
       const summaryBox = document.getElementById("cartSummary");
       const countLabel = document.getElementById("cartCountLabel");
-      const totalQty = cart.reduce((sum, item) => sum + item.qty, 0);
+      const totalQty = getTotalQtyFromCart();
       countLabel.textContent = `${totalQty} items`;
 
       if (!cart.length) {
@@ -629,12 +670,13 @@
       }
 
       box.innerHTML = cart.map(item => {
-        const lineTotal = getBundlePrice(item, item.qty);
-        const lineText = lineTotal === null ? item.price : formatMoney(lineTotal);
+        const lineText = typeof item.unitPrice === "number"
+          ? formatMoney(item.unitPrice * item.qty)
+          : item.price;
         const minusIcon = item.qty <= 1 ? "🗑" : "−";
         return `
           <div class="cart-item-card">
-            <img class="cart-thumb" src="${item.image}" alt="${item.name}" onerror="this.style.display='none'">
+            <img class="cart-thumb" src="${item.image}" alt="${escapeAttr(item.name)}" onerror="this.style.display='none'">
             <div class="cart-meta">
               <div class="cart-name">${item.name}</div>
               <div class="cart-sub">${item.size} • ${item.category}</div>
@@ -649,19 +691,31 @@
         `;
       }).join("");
 
-      const numericTotals = cart.map(c => getBundlePrice(c, c.qty)).filter(v => v !== null);
-      if (numericTotals.length) {
-        const subtotal = numericTotals.reduce((a, b) => a + b, 0);
-        const delivery = 0;
+      const numericItems = cart.filter(c => typeof c.unitPrice === "number");
+      if (numericItems.length) {
+        const totalQtyForPrice = numericItems.reduce((sum, c) => sum + c.qty, 0);
+        const rawSum = numericItems.reduce((sum, c) => sum + c.unitPrice * c.qty, 0);
+        const bundleDiscount = Math.floor(totalQtyForPrice / 2);
+        const subtotal = Math.max(0, rawSum - bundleDiscount);
+        const delivery = getDeliveryFee(totalQty);
         const total = subtotal + delivery;
+
+        const discountRow = bundleDiscount > 0
+          ? `<div class="summary-row"><span>Bundle discount (បញ្ចុះតម្លៃ)</span><span>−${formatMoney(bundleDiscount)}</span></div>`
+          : "";
+
+        const deliveryText = delivery === 0 ? "Free ($0.00)" : formatMoney(delivery);
+
         summaryBox.innerHTML = `
-          <div class="summary-row"><span>Subtotal</span><span>${formatMoney(subtotal)}</span></div>
-          <div class="summary-row"><span>Delivery (ដឹកជញ្ជូន)</span><span>Free ($0.00)</span></div>
+          <div class="summary-row"><span>Subtotal (${totalQty} items)</span><span>${formatMoney(rawSum)}</span></div>
+          ${discountRow}
+          <div class="summary-row"><span>Delivery (ដឹកជញ្ជូន)</span><span>${deliveryText}</span></div>
           <div class="summary-row total"><span>Total</span><span>${formatMoney(total)}</span></div>
         `;
       } else {
+        const delivery = getDeliveryFee(totalQty);
         summaryBox.innerHTML = `
-          <div class="summary-row"><span>Delivery (ដឹកជញ្ជូន)</span><span>Free ($0.00)</span></div>
+          <div class="summary-row"><span>Delivery (ដឹកជញ្ជូន)</span><span>${delivery === 0 ? "Free ($0.00)" : formatMoney(delivery)}</span></div>
           <div class="summary-row total"><span>Total</span><span>សាកសួរ តម្លៃ</span></div>
         `;
       }
@@ -701,14 +755,28 @@
 
     document.getElementById("checkoutBtn").addEventListener("click", () => {
       if (!cart.length) return;
+      const totalQty = getTotalQtyFromCart();
       const summary = cart.map(c => {
-        const linePrice = c.priceLabel || formatPriceForQty(c, c.qty);
-        return `- ${c.name} (${c.size}) x${c.qty} [${linePrice}]`;
+        const lineRaw = typeof c.unitPrice === "number" ? formatMoney(c.unitPrice * c.qty) : (c.price || "");
+        return `- ${c.name} (${c.size}) x${c.qty} [${lineRaw}]`;
       }).join("\n");
-      const numericTotals = cart.map(c => getBundlePrice(c, c.qty)).filter(v => v !== null);
-      const totalLine = numericTotals.length
-        ? `\nDelivery: Free ($0.00)\nTotal: ${formatMoney(numericTotals.reduce((a, b) => a + b, 0))}`
-        : "";
+
+      const numericItems = cart.filter(c => typeof c.unitPrice === "number");
+      let totalLine = "";
+      if (numericItems.length) {
+        const totalQtyForPrice = numericItems.reduce((sum, c) => sum + c.qty, 0);
+        const rawSum = numericItems.reduce((sum, c) => sum + c.unitPrice * c.qty, 0);
+        const bundleDiscount = Math.floor(totalQtyForPrice / 2);
+        const subtotal = Math.max(0, rawSum - bundleDiscount);
+        const delivery = getDeliveryFee(totalQty);
+        const total = subtotal + delivery;
+
+        totalLine =
+          (bundleDiscount > 0 ? `\nDiscount: -${formatMoney(bundleDiscount)}` : "") +
+          `\nDelivery: ${delivery === 0 ? "Free ($0.00)" : formatMoney(delivery)}` +
+          `\nTotal: ${formatMoney(total)}`;
+      }
+
       const fullSummary = summary + totalLine;
 
       orders.unshift({ date: new Date().toLocaleString(), summary: fullSummary });
@@ -765,28 +833,23 @@
       btn.addEventListener("click", () => {
         document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
+
         const tab = btn.dataset.tab;
-        const homeView = document.getElementById("homeView");
-        const ordersPanel = document.getElementById("ordersPanel");
-        const mePanel = document.getElementById("mePanel");
+        ordersPanelEl.classList.remove("active");
+        mePanelEl.classList.remove("active");
 
-        ordersPanel.classList.remove("active");
-        mePanel.classList.remove("active");
-        homeView.style.display = "block";
-
-        if (tab === "categ") {
-          setCategory("All");
-          document.getElementById("catBar")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-        } else if (tab === "home") {
-          setCategory("All");
-          renderGrid();
+        if (tab === "home") {
+          homeViewEl.style.display = "block";
+        } else if (tab === "categ") {
+          homeViewEl.style.display = "block";
+          document.getElementById("catBar").scrollIntoView({ behavior: "smooth", block: "center" });
         } else if (tab === "orders") {
-          homeView.style.display = "none";
-          ordersPanel.classList.add("active");
+          homeViewEl.style.display = "none";
+          ordersPanelEl.classList.add("active");
           renderOrders();
         } else if (tab === "me") {
-          homeView.style.display = "none";
-          mePanel.classList.add("active");
+          homeViewEl.style.display = "none";
+          mePanelEl.classList.add("active");
           renderMe();
         }
       });
@@ -797,6 +860,7 @@
     renderGrid();
     renderOrders();
     renderMe();
+    updateBadge();
   </script>
 </body>
 </html>

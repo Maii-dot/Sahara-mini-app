@@ -44,3 +44,36 @@
   </script>
 </body>
 </html>
+<body>
+  <h2 id="greeting">Sahara Cambodia</h2>
+  <p id="sub">Welcome! Local shampoo & body wash.</p>
+
+  <div style="border:1px solid #ddd; border-radius:12px; padding:14px; margin:14px 0;">
+    <strong>Sahara Shampoo & Body Wash</strong>
+    <p style="margin:6px 0 12px;">Tap below to inquire or share this Mini App.</p>
+    <button id="orderBtn">Order / Ask Price</button>
+    <button id="shareBtn" style="margin-left:8px; opacity:0.9;">Share App</button>
+  </div>
+
+  <script>
+    const tg = window.Telegram.WebApp;
+    tg.ready();
+    tg.expand();
+
+    const user = tg.initDataUnsafe?.user;
+    if (user?.first_name) {
+      document.getElementById("greeting").textContent = `Hello, ${user.first_name}!`;
+    }
+
+    document.getElementById("orderBtn").addEventListener("click", () => {
+      // Opens your bot chat with a prefilled link/intent or shows instructions
+      tg.openTelegramLink("https://t.me/SaharaCambodiabot");
+    });
+
+    document.getElementById("shareBtn").addEventListener("click", () => {
+      const shareUrl = encodeURIComponent("https://t.me/SaharaCambodiabot");
+      const text = encodeURIComponent("Check out Sahara Cambodia Mini App!");
+      tg.openTelegramLink(`https://t.me/share/url?url=${shareUrl}&text=${text}`);
+    });
+  </script>
+</body>

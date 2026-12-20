@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Sahara Cambodia</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
     :root {
       --bg: #0b0b0e;
@@ -257,8 +259,8 @@
     /* Full-Screen Checkout Flow */
     .checkout-screen {
       position: fixed; inset: 0; background: #07070b; color: var(--text);
-      z-index: 200; overflow-y: auto; display: none;
-      padding: 14px 16px calc(116px + env(safe-area-inset-bottom));
+      z-index: 200; overflow-y: auto; overscroll-behavior: contain; overflow-anchor: none;
+      display: none; padding: 14px 16px calc(116px + env(safe-area-inset-bottom));
     }
     .checkout-screen.open { display: block; }
     .co-header {
@@ -277,7 +279,7 @@
 
     .stepper {
       display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
-      margin-bottom: 22px; position: relative;
+      margin-bottom: 22px;
     }
     .step-item { display: flex; flex-direction: column; align-items: center; gap: 6px; }
     .step-circle {
@@ -302,23 +304,26 @@
       background: #16161e; border: 1px solid rgba(255,255,255,0.08);
       border-radius: 16px; padding: 14px;
     }
-    .co-delivery-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-    .co-customer-name { font-size: 16px; font-weight: 800; margin-bottom: 6px; }
-    .co-line { font-size: 13px; color: #d4d4de; margin-top: 5px; display: flex; gap: 6px; align-items: center; }
-    .co-pin { color: #a5b4fc; font-weight: 600; font-size: 12px; margin-top: 8px; }
-    .co-edit-btn {
-      border: 0; border-radius: 10px; background: #2d2b4e; color: #a5b4fc;
-      padding: 7px 14px; font-weight: 700; font-size: 13px; cursor: pointer;
-    }
-
-    .co-form { display: grid; gap: 10px; margin-top: 12px; }
-    .co-input, .co-textarea, .co-select {
+    .co-static-fields { display: grid; gap: 10px; }
+    .co-input, .co-textarea {
       width: 100%; background: #101016; border: 1px solid var(--border);
-      color: var(--text); border-radius: 12px; padding: 11px 13px; font-size: 14px;
+      color: var(--text); border-radius: 12px; padding: 12px 14px; font-size: 14px;
       font-family: inherit;
     }
     .co-textarea { min-height: 76px; resize: vertical; }
-    .co-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    .pin-header { display: flex; justify-content: space-between; align-items: center; margin: 18px 0 8px; }
+    .pin-status { color: #818cf8; font-size: 12px; font-weight: 700; }
+    #pinMap {
+      width: 100%; height: 220px; flex-shrink: 0;
+      border-radius: 14px; overflow: hidden; border: 1px solid var(--border);
+      background: #12121a; margin-top: 10px;
+    }
+    .locate-btn {
+      width: 100%; margin-top: 10px; padding: 12px; border-radius: 12px;
+      border: 1px solid var(--border); background: #1b1b24; color: #c7d2fe;
+      font-weight: 700; font-size: 13px; cursor: pointer;
+    }
 
     .timing-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
     .timing-btn {
@@ -368,7 +373,7 @@
       background: linear-gradient(90deg, var(--indigo-2), var(--indigo));
       color: #fff; font-weight: 800; font-size: 15px; cursor: pointer;
     }
-    .co-error { color: #f87171; font-size: 12px; margin-top: 6px; }
+    .co-error { color: #f87171; font-size: 12px; min-height: 16px; }
   </style>
 </head>
 <body>
@@ -516,42 +521,31 @@
       </div>
     </div>
 
-    <!-- Step 1: Delivery -->
+    <!-- Step 1: Delivery (Static fields so typing never shifts layout) -->
     <div id="coStep1">
       <div class="co-section-label">Delivery Info</div>
-      <div class="co-card">
-        <div id="coDeliverySummaryView">
-          <div class="co-delivery-top">
-            <div>
-              <div id="coDispName" class="co-customer-name">Customer</div>
-              <div class="co-line">📞 <span id="coDispPhone">Not set</span></div>
-              <div class="co-line">📍 <span id="coDispAddress">Not set</span></div>
-              <div id="coPinStatus" class="co-pin">📍 Tap Edit to add delivery info</div>
-            </div>
-            <button id="coEditBtn" type="button" class="co-edit-btn">Edit</button>
-          </div>
-        </div>
-
-        <div id="coDeliveryForm" class="co-form" style="display:none;">
-          <input id="coNameInput" class="co-input" type="text" placeholder="Full Name / ឈ្មោះពេញ *" />
-          <input id="coPhoneInput" class="co-input" type="tel" placeholder="Phone Number (e.g. 086 525 989) *" />
-          <input id="coAddressInput" class="co-input" type="text" placeholder="Street / Sangkat / Khan (e.g. Toul Kork, Hanoi St) *" />
-          <div class="co-row-2">
-            <select id="coCityInput" class="co-select">
-              <option value="Phnom Penh">Phnom Penh</option>
-              <option value="Siem Reap">Siem Reap</option>
-              <option value="Battambang">Battambang</option>
-              <option value="Sihanoukville">Sihanoukville</option>
-              <option value="Other Province">Other Province</option>
-            </select>
-            <input id="coPinInput" class="co-input" type="text" placeholder="Google Maps link / pin (optional)" />
-          </div>
-          <div style="display:flex;gap:8px;justify-content:flex-end;">
-            <button id="coCancelEditBtn" type="button" class="btn-ghost" style="padding:9px 14px;">Cancel</button>
-            <button id="coSaveDeliveryBtn" type="button" class="btn-primary-sheet" style="padding:9px 16px;">Save Info</button>
-          </div>
-        </div>
+      <div class="co-card co-static-fields">
+        <input id="coNameInput" class="co-input" type="text" placeholder="Full Name / ឈ្មោះពេញ *" />
+        <input id="coPhoneInput" class="co-input" type="tel" placeholder="Phone Number (e.g. 086 525 989) *" />
+        <input id="coAddressInput" class="co-input" type="text" placeholder="Street / Sangkat / Khan (e.g. Hanoi St) *" />
         <div id="coDeliveryError" class="co-error"></div>
+      </div>
+
+      <div class="pin-header">
+        <div class="co-section-label" style="margin:0;">Drop Your Pin</div>
+        <div id="coPinStatus" class="pin-status">Tap map to pin</div>
+      </div>
+      <div class="co-card">
+        <input id="coPinSearchInput" class="co-input" type="search" list="khLocationPresets" placeholder="Search location (e.g. Toul Kork, Sen Sok, Siem Reap)..." />
+        <datalist id="khLocationPresets">
+          <option value="Toul Kork, Phnom Penh"></option>
+          <option value="Sen Sok, Phnom Penh"></option>
+          <option value="BKK1, Phnom Penh"></option>
+          <option value="Russian Market, Phnom Penh"></option>
+          <option value="Siem Reap"></option>
+        </datalist>
+        <div id="pinMap"></div>
+        <button id="locateMeBtn" type="button" class="locate-btn">◎ Back to my location</button>
       </div>
 
       <div class="timing-row">
@@ -687,8 +681,9 @@
       name: defaultCustomerName,
       phone: "",
       address: "",
-      city: "Phnom Penh",
-      pin: ""
+      pin: "",
+      lat: 11.576,
+      lng: 104.899
     });
 
     let activeCategory = "All";
@@ -701,6 +696,18 @@
     let paymentMethod = "KHQR Pay";
     let promoDiscount = 0;
     let appliedPromoCode = "";
+
+    // Leaflet map state
+    let leafletMap = null;
+    let pinMarker = null;
+
+    const presets = [
+      { label: "Toul Kork, Phnom Penh", lat: 11.576, lng: 104.899 },
+      { label: "Sen Sok, Phnom Penh", lat: 11.595, lng: 104.878 },
+      { label: "BKK1, Phnom Penh", lat: 11.554, lng: 104.928 },
+      { label: "Russian Market, Phnom Penh", lat: 11.541, lng: 104.913 },
+      { label: "Siem Reap", lat: 13.363, lng: 103.856 }
+    ];
 
     const carouselEl = document.getElementById("carousel");
     const dotsEl = document.getElementById("dots");
@@ -1056,35 +1063,60 @@
       if (e.target === sheetEl) closeCartSheet();
     });
 
-    /* Checkout Flow Helpers */
-    function renderDeliveryCard() {
-      document.getElementById("coDispName").textContent = deliveryInfo.name || "Customer";
-      document.getElementById("coDispPhone").textContent = deliveryInfo.phone || "Add phone number";
-      const addrParts = [deliveryInfo.address, deliveryInfo.city].filter(Boolean).join(", ");
-      document.getElementById("coDispAddress").textContent = addrParts || "Add delivery address";
-      document.getElementById("coPinStatus").textContent = deliveryInfo.pin
-        ? `📍 Delivery pin saved (${deliveryInfo.pin})`
-        : "📍 Delivery pin optional";
-    }
+    /* Map Pin Helpers */
+    function setMapPin(lat, lng, labelText) {
+      deliveryInfo.lat = Number(lat.toFixed(6));
+      deliveryInfo.lng = Number(lng.toFixed(6));
+      deliveryInfo.pin = labelText || `${deliveryInfo.lat}, ${deliveryInfo.lng}`;
+      localStorage.setItem("sahara_delivery_info", JSON.stringify(deliveryInfo));
+      document.getElementById("coPinStatus").textContent = `Pinned: ${deliveryInfo.pin}`;
 
-    function openDeliveryForm(forceOpen = false) {
-      document.getElementById("coNameInput").value = deliveryInfo.name || "";
-      document.getElementById("coPhoneInput").value = deliveryInfo.phone || "";
-      document.getElementById("coAddressInput").value = deliveryInfo.address || "";
-      document.getElementById("coCityInput").value = deliveryInfo.city || "Phnom Penh";
-      document.getElementById("coPinInput").value = deliveryInfo.pin || "";
-      document.getElementById("coDeliveryForm").style.display = "grid";
-      if (!forceOpen) {
-        document.getElementById("coDeliverySummaryView").style.display = "none";
+      if (leafletMap && window.L) {
+        if (!pinMarker) {
+          pinMarker = L.circleMarker([lat, lng], {
+            radius: 9,
+            color: "#ffffff",
+            weight: 3,
+            fillColor: "#6366f1",
+            fillOpacity: 1
+          }).addTo(leafletMap);
+        } else {
+          pinMarker.setLatLng([lat, lng]);
+        }
+        leafletMap.setView([lat, lng], 15);
       }
-      document.getElementById("coDeliveryError").textContent = "";
     }
 
-    function closeDeliveryForm() {
-      document.getElementById("coDeliveryForm").style.display = "none";
-      document.getElementById("coDeliverySummaryView").style.display = "block";
+    function initPinMap() {
+      if (!window.L) {
+        document.getElementById("coPinStatus").textContent = "Map unavailable offline";
+        return;
+      }
+      const startLat = deliveryInfo.lat || 11.576;
+      const startLng = deliveryInfo.lng || 104.899;
+
+      if (!leafletMap) {
+        leafletMap = L.map("pinMap", { zoomControl: true }).setView([startLat, startLng], 14);
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(leafletMap);
+        leafletMap.on("click", (e) => setMapPin(e.latlng.lat, e.latlng.lng));
+      }
+
+      if (deliveryInfo.pin) {
+        setMapPin(startLat, startLng, deliveryInfo.pin);
+      } else {
+        pinMarker = L.circleMarker([startLat, startLng], {
+          radius: 9,
+          color: "#ffffff",
+          weight: 3,
+          fillColor: "#6366f1",
+          fillOpacity: 1
+        }).addTo(leafletMap);
+      }
+
+      setTimeout(() => leafletMap?.invalidateSize(), 140);
     }
 
+    /* Checkout Flow Helpers */
     function setCheckoutStep(step) {
       coStep = step;
       document.getElementById("coStep1").style.display = step === 1 ? "block" : "none";
@@ -1101,6 +1133,7 @@
       const btn = document.getElementById("coPrimaryBtn");
       if (step === 1) {
         btn.textContent = "Continue to Payment";
+        setTimeout(() => leafletMap?.invalidateSize(), 120);
       } else if (step === 2) {
         const totalStr = pricing.hasNumeric ? formatMoney(pricing.total) : "Order";
         btn.textContent = paymentMethod === "KHQR Pay"
@@ -1142,7 +1175,7 @@
       document.getElementById("coConfirmDetails").textContent = [
         `Name: ${deliveryInfo.name || "-"}`,
         `Phone: ${deliveryInfo.phone || "-"}`,
-        `Address: ${[deliveryInfo.address, deliveryInfo.city].filter(Boolean).join(", ") || "-"}`,
+        `Address: ${deliveryInfo.address || "-"}`,
         deliveryInfo.pin ? `Pin: ${deliveryInfo.pin}` : null,
         `Timing: ${deliveryTiming}${deliveryTiming === "Schedule for Later" && document.getElementById("scheduleTimeInput").value.trim() ? ` (${document.getElementById("scheduleTimeInput").value.trim()})` : ""}`,
         note ? `Note: ${note}` : null,
@@ -1156,21 +1189,48 @@
     function openCheckoutScreen() {
       if (!cart.length) return;
       closeCartSheet();
-      renderDeliveryCard();
-      if (!deliveryInfo.phone || !deliveryInfo.address) {
-        openDeliveryForm(true);
-      } else {
-        closeDeliveryForm();
-      }
+      document.getElementById("coNameInput").value = deliveryInfo.name || "";
+      document.getElementById("coPhoneInput").value = deliveryInfo.phone || "";
+      document.getElementById("coAddressInput").value = deliveryInfo.address || "";
+      document.getElementById("coPinSearchInput").value = deliveryInfo.pin || "";
+      document.getElementById("coDeliveryError").textContent = "";
       setCheckoutStep(1);
       checkoutScreenEl.classList.add("open");
       checkoutScreenEl.setAttribute("aria-hidden", "false");
+      initPinMap();
     }
 
     function closeCheckoutScreen() {
       checkoutScreenEl.classList.remove("open");
       checkoutScreenEl.setAttribute("aria-hidden", "true");
     }
+
+    ["coNameInput", "coPhoneInput", "coAddressInput"].forEach((id, idx) => {
+      const key = ["name", "phone", "address"][idx];
+      document.getElementById(id).addEventListener("input", (e) => {
+        deliveryInfo[key] = e.target.value;
+        localStorage.setItem("sahara_delivery_info", JSON.stringify(deliveryInfo));
+        document.getElementById("coDeliveryError").textContent = "";
+      });
+    });
+
+    document.getElementById("coPinSearchInput").addEventListener("input", (e) => {
+      const q = e.target.value.trim().toLowerCase();
+      const match = presets.find(p => p.label.toLowerCase().includes(q));
+      if (match) setMapPin(match.lat, match.lng, match.label);
+    });
+
+    document.getElementById("locateMeBtn").addEventListener("click", () => {
+      if (!navigator.geolocation) {
+        setMapPin(11.576, 104.899, "Toul Kork, Phnom Penh");
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => setMapPin(pos.coords.latitude, pos.coords.longitude, "GPS located"),
+        () => setMapPin(11.576, 104.899, "Toul Kork, Phnom Penh"),
+        { enableHighAccuracy: true, timeout: 8000 }
+      );
+    });
 
     document.getElementById("checkoutBtn").addEventListener("click", openCheckoutScreen);
     document.getElementById("coBackBtn").addEventListener("click", () => {
@@ -1180,24 +1240,6 @@
         closeCheckoutScreen();
         openCartSheet();
       }
-    });
-
-    document.getElementById("coEditBtn").addEventListener("click", () => openDeliveryForm(false));
-    document.getElementById("coCancelEditBtn").addEventListener("click", closeDeliveryForm);
-    document.getElementById("coSaveDeliveryBtn").addEventListener("click", () => {
-      const name = document.getElementById("coNameInput").value.trim();
-      const phone = document.getElementById("coPhoneInput").value.trim();
-      const address = document.getElementById("coAddressInput").value.trim();
-      const city = document.getElementById("coCityInput").value;
-      const pin = document.getElementById("coPinInput").value.trim();
-      if (!name || !phone || !address) {
-        document.getElementById("coDeliveryError").textContent = "Please fill in Name, Phone, and Address.";
-        return;
-      }
-      deliveryInfo = { name, phone, address, city, pin };
-      localStorage.setItem("sahara_delivery_info", JSON.stringify(deliveryInfo));
-      renderDeliveryCard();
-      closeDeliveryForm();
     });
 
     document.getElementById("deliverNowBtn").addEventListener("click", () => {
@@ -1254,9 +1296,13 @@
 
     document.getElementById("coPrimaryBtn").addEventListener("click", () => {
       if (coStep === 1) {
-        if (!deliveryInfo.phone || !deliveryInfo.address) {
-          openDeliveryForm(true);
-          document.getElementById("coDeliveryError").textContent = "Please save your phone number and delivery address first.";
+        const name = document.getElementById("coNameInput").value.trim();
+        const phone = document.getElementById("coPhoneInput").value.trim();
+        const address = document.getElementById("coAddressInput").value.trim();
+        deliveryInfo = { ...deliveryInfo, name, phone, address };
+        localStorage.setItem("sahara_delivery_info", JSON.stringify(deliveryInfo));
+        if (!name || !phone || !address) {
+          document.getElementById("coDeliveryError").textContent = "Please fill in Name, Phone, and Address.";
           return;
         }
         setCheckoutStep(2);
@@ -1267,7 +1313,6 @@
         return;
       }
 
-      // Step 3: Submit Order
       const pricing = computeCartPricing();
       const note = document.getElementById("coNoteInput").value.trim();
       const scheduleTime = document.getElementById("scheduleTimeInput").value.trim();
@@ -1285,7 +1330,7 @@
         `Total: ${formatMoney(pricing.total)}`,
         `Payment: ${paymentMethod}`,
         `Customer: ${deliveryInfo.name} (${deliveryInfo.phone})`,
-        `Address: ${[deliveryInfo.address, deliveryInfo.city].filter(Boolean).join(", ")}`,
+        `Address: ${deliveryInfo.address}`,
         deliveryInfo.pin ? `Pin: ${deliveryInfo.pin}` : null,
         `Timing: ${deliveryTiming}${deliveryTiming === "Schedule for Later" && scheduleTime ? ` (${scheduleTime})` : ""}`,
         note ? `Note: ${note}` : null

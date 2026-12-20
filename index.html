@@ -1,97 +1,295 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="km">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>My Mini App</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Sahara Cambodia</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
-    body {
-      font-family: system-ui, sans-serif;
-      padding: 24px;
-      background: var(--tg-theme-bg-color, #ffffff);
-      color: var(--tg-theme-text-color, #000000);
+    :root {
+      --bg: #0b0b0e;
+      --surface: #15151b;
+      --surface-2: #1e1e26;
+      --text: #f5f5f7;
+      --muted: #9a9aa6;
+      --accent: #38bdf8;
+      --danger: #ef4444;
+      --border: rgba(255,255,255,0.1);
     }
-    button {
-      padding: 12px 18px;
-      font-size: 16px;
-      border: 0;
-      border-radius: 10px;
-      background: var(--tg-theme-button-color, #2481cc);
-      color: var(--tg-theme-button-text-color, #ffffff);
-      cursor: pointer;
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 12px 12px 96px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .topbar { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .brand { font-weight: 800; letter-spacing: 0.08em; font-size: 18px; }
+    .search {
+      flex: 1; background: var(--surface); border: 1px solid var(--border);
+      color: var(--text); border-radius: 999px; padding: 9px 14px; font-size: 14px;
+    }
+    .carousel {
+      display: flex; overflow-x: auto; scroll-snap-type: x mandatory;
+      gap: 10px; border-radius: 14px; scrollbar-width: none;
+    }
+    .carousel::-webkit-scrollbar { display: none; }
+    .slide {
+      flex: 0 0 92%; scroll-snap-align: start; position: relative;
+      border-radius: 14px; overflow: hidden; height: 170px; background: var(--surface-2);
+    }
+    .slide img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .slide-caption {
+      position: absolute; inset: auto 0 0; padding: 12px;
+      background: linear-gradient(transparent, rgba(0,0,0,0.82));
+    }
+    .dots { display: flex; justify-content: center; gap: 6px; margin: 8px 0 16px; }
+    .dot { width: 6px; height: 6px; border-radius: 999px; background: rgba(255,255,255,0.25); }
+    .dot.active { width: 16px; background: var(--text); }
+
+    .section-head { display: flex; justify-content: space-between; align-items: center; margin: 14px 0 8px; }
+    .section-title { font-weight: 700; font-size: 15px; }
+    .muted { color: var(--muted); font-size: 12px; }
+
+    .shelf { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+    .shelf::-webkit-scrollbar { display: none; }
+    .mini-card {
+      flex: 0 0 132px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; overflow: hidden; cursor: pointer;
+    }
+    .mini-card img { width: 100%; height: 112px; object-fit: cover; display: block; }
+    .mini-body { padding: 8px; }
+    .price { color: var(--accent); font-weight: 700; font-size: 12px; margin-top: 4px; }
+
+    .view-toggle { display: flex; gap: 4px; background: var(--surface); padding: 3px; border-radius: 8px; }
+    .view-toggle button {
+      border: 0; background: transparent; color: var(--muted);
+      padding: 4px 8px; border-radius: 6px; cursor: pointer; font-size: 12px;
+    }
+    .view-toggle button.active { background: var(--surface-2); color: var(--text); }
+
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .grid.cols-1 { grid-template-columns: 1fr; }
+    .grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; overflow: hidden; display: flex; flex-direction: column;
+    }
+    .card img { width: 100%; height: 150px; object-fit: cover; background: var(--surface-2); }
+    .card-body { padding: 10px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .btn {
+      margin-top: auto; width: 100%; border: 0; border-radius: 9px;
+      padding: 9px; font-weight: 700; cursor: pointer; background: var(--accent); color: #06131a;
+    }
+
+    .bottom-wrap {
+      position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom));
+      display: flex; align-items: center; gap: 8px; z-index: 20;
+    }
+    .nav-pill {
+      flex: 1; display: flex; justify-content: space-around;
+      background: rgba(24, 24, 32, 0.92); backdrop-filter: blur(14px);
+      border: 1px solid var(--border); border-radius: 999px; padding: 8px 6px;
+    }
+    .nav-btn {
+      background: none; border: 0; color: var(--muted); font-size: 11px;
+      display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer;
+    }
+    .nav-btn.active { color: var(--text); }
+    .cart-fab {
+      position: relative; width: 52px; height: 52px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      font-size: 18px; cursor: pointer;
+    }
+    .badge {
+      position: absolute; top: -3px; right: -3px; min-width: 20px; height: 20px;
+      border-radius: 999px; background: var(--danger); color: #fff;
+      font-size: 11px; font-weight: 700; display: grid; place-items: center; padding: 0 5px;
     }
   </style>
 </head>
 <body>
-  <h2 id="greeting">Sahara Cambodia</h2>
-  <p style="margin:4px 0 14px; opacity:0.85;">Choose a product to inquire or share the app.</p>
+  <div class="topbar">
+    <div class="brand">SAHARA</div>
+    <input id="searchInput" class="search" type="search" placeholder="Search products / ស្វែងរក..." />
+  </div>
 
-  <div id="menu" style="display:grid; gap:12px;"></div>
+  <div id="carousel" class="carousel"></div>
+  <div id="dots" class="dots"></div>
 
-  <div style="margin-top:14px;">
-    <button id="shareBtn" style="opacity:0.92;">Share App</button>
+  <div class="section-head">
+    <span class="section-title">Recently Viewed</span>
+    <button id="clearRecent" class="muted" style="background:none;border:0;cursor:pointer;">Clear All</button>
+  </div>
+  <div id="recentShelf" class="shelf"></div>
+
+  <div class="section-head">
+    <span id="catalogCount" class="muted"></span>
+    <div class="view-toggle">
+      <button data-cols="1">☰</button>
+      <button data-cols="2" class="active">⊞</button>
+      <button data-cols="3">⋮⋮⋮</button>
+    </div>
+  </div>
+  <div id="grid" class="grid"></div>
+
+  <div class="bottom-wrap">
+    <div class="nav-pill">
+      <button class="nav-btn active" data-tab="home"><span>⌂</span><span>Home</span></button>
+      <button class="nav-btn" data-tab="categ"><span>◫</span><span>Categ</span></button>
+      <button class="nav-btn" data-tab="orders"><span>☰</span><span>Orders</span></button>
+      <button class="nav-btn" data-tab="me"><span>☺</span><span>Me</span></button>
+    </div>
+    <button id="cartBtn" class="cart-fab" aria-label="Cart">
+      🛒
+      <span id="cartBadge" class="badge">0</span>
+    </button>
   </div>
 
   <script>
-    const tg = window.Telegram.WebApp;
-    tg.ready();
-    tg.expand();
+    const tg = window.Telegram?.WebApp;
+    if (tg) { tg.ready(); tg.expand(); }
 
-    const user = tg.initDataUnsafe?.user;
-    if (user?.first_name) {
-      document.getElementById("greeting").textContent = `Hello, ${user.first_name}!`;
-    }
-
-        const products = [
+    const products = [
       {
+        id: "shampoo",
         name: "#សាប៊ូកក់សក់",
-        subtitle: "សាប៊ូកក់សក់​​ សាហារ៉ា • ជួយកាត់បន្ថយការជ្រុះសក់ បំបាត់អង្គែ ធ្វើឱ្យសក់ទន់រលោង ពិសេសត្រជាក់ស្បែកក្បាលធ្វើឱ្យអារម្មណ៍ស្រស់ស្រាយក្រោយពីកក់រួច🍃❄️ ទិញ១ដប = 6$, ទិញ ២ដប = 11$ ដឹកជញ្ជូនដោយឥតគិតថ្លៃ", 
+        category: "Hair Care",
         size: "500ml",
         price: "តម្លៃ 6$ = 24000៛",
+        stock: "In Stock",
+        subtitle: "សាប៊ូកក់សក់ សាហារ៉ា • ជួយកាត់បន្ថយការជ្រុះសក់ បំបាត់អង្គែ",
         image: "./photo_2026-12-20_13-41-48.jpg"
       },
       {
-        name: "#សាប៊ូដុសខ្លួន",
-        subtitle: "សាប៊ូដុសខ្លួន ​សាហារ៉ា • មាន gold collagen ជួយអោយស្បែកមានសំណើមភ្លឺរលោង និងសម្លាប់បាក់តេរីបាន99% 🚫🦠 ទិញ១ដប = 6$, ទិញ ២ដប = 11$ ដឹកជញ្ជូនដោយឥតគិតថ្លៃ",
-        size: "650ml",
-        price: "តម្លៃ 6$ = 24000៛",
+        id: "bodywash",
+        name: "សាប៊ូដុសខ្លួន",
+        category: "Body Care",
+        size: "500ml",
+        price: "សាកសួរ តម្លៃ",
+        stock: "In Stock",
+        subtitle: "សាប៊ូដុសខ្លួន សាហារ៉ា • មាន gold collagen ជួយអោយស្បែកមានសំណើម",
         image: "./photo_2026-12-20_13-41-49.jpg"
       }
     ];
 
-    const menuEl = document.getElementById("menu");
+    let cart = [];
+    let recentIds = JSON.parse(localStorage.getItem("sahara_recent") || '["shampoo","bodywash"]');
+    let activeCategory = "All";
 
-    products.forEach((item) => {
-      const card = document.createElement("div");
-      card.style.cssText = "border:1px solid rgba(255,255,255,0.16); border-radius:12px; padding:14px;";
+    const carouselEl = document.getElementById("carousel");
+    const dotsEl = document.getElementById("dots");
+    const recentEl = document.getElementById("recentShelf");
+    const gridEl = document.getElementById("grid");
+    const countEl = document.getElementById("catalogCount");
+    const badgeEl = document.getElementById("cartBadge");
 
-                 card.innerHTML = `
-        <img src="${item.image}" alt="${item.name}"
-             style="width:100%; max-height:180px; object-fit:cover; border-radius:8px; margin-bottom:10px;"
-             onerror="this.style.display='none'">
-        <div style="display:flex; justify-content:space-between; gap:8px; align-items:baseline;">
-          <strong>${item.name}</strong>
-          <span style="font-size:14px; opacity:0.85; white-space:nowrap;">${item.price}</span>
+    function renderCarousel() {
+      carouselEl.innerHTML = products.map(p => `
+        <div class="slide" onclick="addToCart('${p.id}')">
+          <img src="${p.image}" alt="${p.name}" onerror="this.style.display='none'">
+          <div class="slide-caption">
+            <div style="font-weight:800;">${p.name}</div>
+            <div class="muted">${p.price} • ចំណុះ: ${p.size}</div>
+          </div>
         </div>
-        <p style="margin:4px 0 6px; font-size:13px; opacity:0.75;">ចំណុះ: ${item.size}</p>
-        <p style="margin:0 0 12px; font-size:14px; opacity:0.9;">${item.subtitle}</p>
-        <button type="button" class="order-item">បញ្ជាទិញ</button>
-      `;
+      `).join("");
+      dotsEl.innerHTML = products.map((_, i) => `<span class="dot ${i === 0 ? "active" : ""}"></span>`).join("");
+      carouselEl.addEventListener("scroll", () => {
+        const idx = Math.round(carouselEl.scrollLeft / Math.max(1, carouselEl.clientWidth * 0.92));
+        [...dotsEl.children].forEach((d, i) => d.classList.toggle("active", i === idx));
+      }, { passive: true });
+    }
 
-      card.querySelector(".order-item").addEventListener("click", () => {
-       const msg = encodeURIComponent(
-  `Hi Sahara Cambodia, I want to ask about: ${item.name} (${item.size} - ${item.price})`
-);
+    function renderRecent() {
+      const items = recentIds.map(id => products.find(p => p.id === id)).filter(Boolean);
+      recentEl.innerHTML = items.length ? items.map(p => `
+        <div class="mini-card" onclick="addToCart('${p.id}')">
+          <img src="${p.image}" alt="${p.name}" onerror="this.style.display='none'">
+          <div class="mini-body">
+            <div style="font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${p.name}</div>
+            <div class="price">${p.price}</div>
+            <div class="muted">${p.stock}</div>
+          </div>
+        </div>
+      `).join("") : `<div class="muted">No recent items</div>`;
+    }
+
+    function renderGrid() {
+      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const filtered = products.filter(p => {
+        const matchCat = activeCategory === "All" || p.category === activeCategory;
+        const matchQ = !q || `${p.name} ${p.subtitle} ${p.size}`.toLowerCase().includes(q);
+        return matchCat && matchQ;
       });
+      countEl.textContent = `${filtered.length} products`;
+      gridEl.innerHTML = filtered.map(p => `
+        <div class="card">
+          <img src="${p.image}" alt="${p.name}" onerror="this.style.display='none'">
+          <div class="card-body">
+            <div style="font-weight:700;font-size:14px;">${p.name}</div>
+            <div class="price">${p.price}</div>
+            <div class="muted">ចំណុះ: ${p.size}</div>
+            <button class="btn" onclick="addToCart('${p.id}')">បញ្ជាទិញ</button>
+          </div>
+        </div>
+      `).join("");
+    }
 
-      menuEl.appendChild(card);
+    window.addToCart = function(id) {
+      const item = products.find(p => p.id === id);
+      if (!item) return;
+      const existing = cart.find(c => c.id === id);
+      if (existing) existing.qty += 1;
+      else cart.push({ ...item, qty: 1 });
+      recentIds = [id, ...recentIds.filter(x => x !== id)].slice(0, 6);
+      localStorage.setItem("sahara_recent", JSON.stringify(recentIds));
+      badgeEl.textContent = cart.reduce((sum, c) => sum + c.qty, 0);
+      renderRecent();
+    };
+
+    document.getElementById("cartBtn").addEventListener("click", () => {
+      if (!cart.length) return;
+      const lines = cart.map(c => `- ${c.name} (${c.size}) x${c.qty} [${c.price}]`).join("\n");
+      const url = `https://t.me/saharacambodiabot?text=${encodeURIComponent("បញ្ជាទិញ Sahara:\n" + lines)}`;
+      tg?.openTelegramLink ? tg.openTelegramLink(url) : window.open(url, "_blank");
     });
 
-    document.getElementById("shareBtn").addEventListener("click", () => {
-      const shareUrl = encodeURIComponent("https://t.me/SaharaCambodiabot");
-      const text = encodeURIComponent("Check out Sahara Cambodia Mini App!");
-      tg.openTelegramLink(`https://t.me/share/url?url=${shareUrl}&text=${text}`);
+    document.getElementById("searchInput").addEventListener("input", renderGrid);
+    document.getElementById("clearRecent").addEventListener("click", () => {
+      recentIds = [];
+      localStorage.removeItem("sahara_recent");
+      renderRecent();
     });
+
+    document.querySelectorAll(".view-toggle button").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".view-toggle button").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        gridEl.className = `grid cols-${btn.dataset.cols}`;
+      });
+    });
+
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const tab = btn.dataset.tab;
+        if (tab === "categ") {
+          const cats = ["All", ...new Set(products.map(p => p.category))];
+          activeCategory = cats[(cats.indexOf(activeCategory) + 1) % cats.length];
+          renderGrid();
+        } else if (tab === "home") {
+          activeCategory = "All";
+          renderGrid();
+        }
+      });
+    });
+
+    renderCarousel();
+    renderRecent();
+    renderGrid();
   </script>
 </body>
+</html>

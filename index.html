@@ -319,6 +319,7 @@
         name: "#សាប៊ូកក់សក់",
         category: "Hair Care",
         size: "500ml",
+        unitPrice: 6,
         price: "តម្លៃ 6$ = 24000៛",
         stock: "In Stock",
         keywords: "សាប៊ូកក់សក់ កក់សក់ សាប៊ូ សាហារ៉ា shampoo hair care scalp dandruff 500ml 6$",
@@ -330,9 +331,10 @@
         name: "សាប៊ូដុសខ្លួន",
         category: "Body Care",
         size: "650ml",
+        unitPrice: 6,
         price: "តម្លៃ 6$ = 24000៛",
         stock: "In Stock",
-        keywords: "សាប៊ូដុសខ្លួន ដុសខ្លួន សាប៊ូ សាហារ៉ា body wash shower gel gold collagen bacteria 500ml",
+        keywords: "សាប៊ូដុសខ្លួន ដុសខ្លួន សាប៊ូ សាហារ៉ា body wash shower gel gold collagen bacteria 500ml 650ml",
         subtitle: "សាប៊ូដុសខ្លួន សាហារ៉ា • មាន gold collagen ជួយអោយស្បែកមានសំណើមភ្លឺរលោង និងសម្លាប់បាក់តេរីបាន99% 🚫🦠ទិញ១ដប = 6$, ទិញ ២ដប = 11$ ដឹកជញ្ជូនដោយឥតគិតថ្លៃ",
         image: "./photo_2026-12-20_13-41-49.jpg"
       }
@@ -353,6 +355,29 @@
     const badgeEl = document.getElementById("cartBadge");
     const modalEl = document.getElementById("productModal");
     const sheetEl = document.getElementById("cartSheet");
+
+    function getBundlePrice(product, qty) {
+      if (!product?.unitPrice) return null;
+      const discount = Math.floor(qty / 2);
+      return Math.max(0, qty * product.unitPrice - discount);
+    }
+
+    function formatPriceForQty(product, qty) {
+      const total = getBundlePrice(product, qty);
+      if (total === null) return product?.price || "សាកសួរ តម្លៃ";
+      return `${total}$`;
+    }
+
+    function updateModalOrderButton() {
+      const btn = document.getElementById("mAddBtn");
+      document.getElementById("qtyVal").textContent = activeQty;
+      if (!activeProduct) {
+        btn.textContent = "បញ្ជាទិញ";
+        return;
+      }
+      const total = getBundlePrice(activeProduct, activeQty);
+      btn.textContent = total === null ? "បញ្ជាទិញ" : `${total}$`;
+    }
 
     function setCategory(cat) {
       activeCategory = cat;
@@ -474,7 +499,7 @@
       document.getElementById("mStock").textContent = p.stock;
       document.getElementById("mSize").textContent = p.size;
       document.getElementById("mDesc").textContent = p.subtitle;
-      document.getElementById("qtyVal").textContent = "1";
+      updateModalOrderButton();
       modalEl.classList.add("open");
       modalEl.setAttribute("aria-hidden", "false");
     };
@@ -487,20 +512,30 @@
     document.getElementById("qtyMinus").addEventListener("click", () => {
       if (activeQty > 1) {
         activeQty -= 1;
-        document.getElementById("qtyVal").textContent = activeQty;
+        updateModalOrderButton();
       }
     });
 
     document.getElementById("qtyPlus").addEventListener("click", () => {
       activeQty += 1;
-      document.getElementById("qtyVal").textContent = activeQty;
+      updateModalOrderButton();
     });
 
     document.getElementById("mAddBtn").addEventListener("click", () => {
       if (!activeProduct) return;
       const existing = cart.find(c => c.id === activeProduct.id);
-      if (existing) existing.qty += activeQty;
-      else cart.push({ ...activeProduct, qty: activeQty });
+      if (existing) {
+        existing.qty += activeQty;
+        existing.lineTotal = getBundlePrice(activeProduct, existing.qty);
+        existing.priceLabel = formatPriceForQty(activeProduct, existing.qty);
+      } else {
+        cart.push({
+          ...activeProduct,
+          qty: activeQty,
+          lineTotal: getBundlePrice(activeProduct, activeQty),
+          priceLabel: formatPriceForQty(activeProduct, activeQty)
+        });
+      }
       updateBadge();
       modalEl.classList.remove("open");
       modalEl.setAttribute("aria-hidden", "true");
@@ -524,7 +559,7 @@
         <div class="cart-row">
           <div>
             <div style="font-weight:700;">${item.name}</div>
-            <div class="muted">ចំណុះ: ${item.size} • ${item.price}</div>
+            <div class="muted">ចំណុះ: ${item.size} • ${item.priceLabel || item.price}</div>
           </div>
           <div class="cart-qty">
             <button onclick="changeCartQty('${item.id}', -1)">−</button>
@@ -539,7 +574,12 @@
       const item = cart.find(c => c.id === id);
       if (!item) return;
       item.qty += delta;
-      if (item.qty <= 0) cart = cart.filter(c => c.id !== id);
+      if (item.qty <= 0) {
+        cart = cart.filter(c => c.id !== id);
+      } else {
+        item.lineTotal = getBundlePrice(item, item.qty);
+        item.priceLabel = formatPriceForQty(item, item.qty);
+      }
       updateBadge();
       renderCartSheet();
     };
@@ -558,13 +598,22 @@
 
     document.getElementById("checkoutBtn").addEventListener("click", () => {
       if (!cart.length) return;
-      const summary = cart.map(c => `- ${c.name} (${c.size}) x${c.qty} [${c.price}]`).join("\n");
-      orders.unshift({ date: new Date().toLocaleString(), summary });
+      const summary = cart.map(c => {
+        const linePrice = c.priceLabel || formatPriceForQty(c, c.qty);
+        return `- ${c.name} (${c.size}) x${c.qty} [${linePrice}]`;
+      }).join("\n");
+      const numericTotals = cart.map(c => getBundlePrice(c, c.qty)).filter(v => v !== null);
+      const totalLine = numericTotals.length
+        ? `\nTotal: ${numericTotals.reduce((a, b) => a + b, 0)}$`
+        : "";
+      const fullSummary = summary + totalLine;
+
+      orders.unshift({ date: new Date().toLocaleString(), summary: fullSummary });
       orders = orders.slice(0, 15);
       localStorage.setItem("sahara_orders", JSON.stringify(orders));
       renderOrders();
 
-      const url = `https://t.me/saharacambodiabot?text=${encodeURIComponent("បញ្ជាទិញ Sahara:\n" + summary)}`;
+      const url = `https://t.me/saharacambodiabot?text=${encodeURIComponent("បញ្ជាទិញ Sahara:\n" + fullSummary)}`;
       cart = [];
       updateBadge();
       sheetEl.classList.remove("open");

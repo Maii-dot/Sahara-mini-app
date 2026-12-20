@@ -69,6 +69,14 @@
     }
     .view-toggle button.active { background: var(--surface-2); color: var(--text); }
 
+    .cat-bar { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 10px; }
+    .cat-pill {
+      border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+      font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 999px;
+      cursor: pointer; white-space: nowrap;
+    }
+    .cat-pill.active { background: #e0f2fe; color: #0369a1; border-color: transparent; }
+
     .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
     .grid.cols-1 { grid-template-columns: 1fr; }
     .grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -213,6 +221,13 @@
         <button data-cols="3">⋮⋮⋮</button>
       </div>
     </div>
+
+    <div id="catBar" class="cat-bar">
+      <button type="button" class="cat-pill active" data-cat="All">ទាំងអស់</button>
+      <button type="button" class="cat-pill" data-cat="Hair Care">Hair Care</button>
+      <button type="button" class="cat-pill" data-cat="Body Care">Body Care</button>
+    </div>
+
     <div id="grid" class="grid"></div>
   </div>
 
@@ -295,7 +310,8 @@
 
   <script>
     const tg = window.Telegram?.WebApp;
-    if (tg) { tg.ready(); tg.expand(); }
+    tg?.ready?.();
+    tg?.expand?.();
 
     const products = [
       {
@@ -305,17 +321,19 @@
         size: "500ml",
         price: "តម្លៃ 6$ = 24000៛",
         stock: "In Stock",
-        subtitle: "សាប៊ូកក់សក់ សាហារ៉ា • ជួយកាត់បន្ថយការជ្រុះសក់ បំបាត់អង្គែ ធ្វើឱ្យសក់ទន់រលោង ពិសេសត្រជាក់ស្បែកក្បាល 🌿❄️ ទិញ១ដប = 6$, ទិញ ២ដប = 11$ ដឹកជញ្ជូនដោយឥតគិតថ្លៃ",
+        keywords: "សាប៊ូកក់សក់ កក់សក់ សាប៊ូ សាហារ៉ា shampoo hair care scalp dandruff 500ml 6$",
+        subtitle: "សាប៊ូកក់សក់ សាហារ៉ា • ជួយកាត់បន្ថយការជ្រុះសក់ បំបាត់អង្គែ ធ្វើឱ្យសក់ទន់រលោង ពិសេសត្រជាក់ស្បែកក្បាល 🌿❄️",
         image: "./photo_2026-12-20_13-41-48.jpg"
       },
       {
         id: "bodywash",
         name: "សាប៊ូដុសខ្លួន",
         category: "Body Care",
-        size: "650ml",
-        price: "តម្លៃ 6$ = 24000៛",
+        size: "500ml",
+        price: "សាកសួរ តម្លៃ",
         stock: "In Stock",
-        subtitle: "សាប៊ូដុសខ្លួន សាហារ៉ា • មាន gold collagen ជួយអោយស្បែកមានសំណើមភ្លឺរលោង និងសម្លាប់បាក់តេរីបាន99% 🚫🦠ទិញ១ដប = 6$, ទិញ ២ដប = 11$ ដឹកជញ្ជូនដោយឥតគិតថ្លៃ",
+        keywords: "សាប៊ូដុសខ្លួន ដុសខ្លួន សាប៊ូ សាហារ៉ា body wash shower gel gold collagen bacteria 500ml",
+        subtitle: "សាប៊ូដុសខ្លួន សាហារ៉ា • មាន gold collagen ជួយអោយស្បែកមានសំណើមភ្លឺរលោង និងសម្លាប់បាក់តេរីបាន99% 🚫🦠",
         image: "./photo_2026-12-20_13-41-49.jpg"
       }
     ];
@@ -335,6 +353,14 @@
     const badgeEl = document.getElementById("cartBadge");
     const modalEl = document.getElementById("productModal");
     const sheetEl = document.getElementById("cartSheet");
+
+    function setCategory(cat) {
+      activeCategory = cat;
+      document.querySelectorAll("#catBar [data-cat]").forEach(b => {
+        b.classList.toggle("active", b.dataset.cat === cat);
+      });
+      renderGrid();
+    }
 
     function recordRecent(id) {
       recentIds = [id, ...recentIds.filter(x => x !== id)].slice(0, 6);
@@ -377,27 +403,63 @@
       `).join("") : `<div class="muted">No recent items</div>`;
     }
 
+    function normalizeSearch(str = "") {
+      return str
+        .toLowerCase()
+        .replace(/[\u200B-\u200D\uFEFF#]/g, " ")
+        .replace(/[^\p{L}\p{N}\s$៛.]/gu, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
     function renderGrid() {
-      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const rawQ = document.getElementById("searchInput").value;
+      const q = normalizeSearch(rawQ);
+      const terms = q ? q.split(" ") : [];
+
       const filtered = products.filter(p => {
         const matchCat = activeCategory === "All" || p.category === activeCategory;
-        const matchQ = !q || `${p.name} ${p.subtitle} ${p.size}`.toLowerCase().includes(q);
-        return matchCat && matchQ;
+        if (!matchCat) return false;
+        if (!terms.length) return true;
+
+        const haystack = normalizeSearch(
+          `${p.name} ${p.category} ${p.size} ${p.price} ${p.subtitle} ${p.keywords || ""}`
+        );
+        return terms.every(t => haystack.includes(t));
       });
-      const label = activeCategory === "All" ? `${filtered.length} products` : `${filtered.length} products • ${activeCategory}`;
-      countEl.textContent = label;
-      gridEl.innerHTML = filtered.map(p => `
-        <div class="card">
-          <img src="${p.image}" alt="${p.name}" onclick="openProductModal('${p.id}')" onerror="this.style.display='none'">
-          <div class="card-body">
-            <div style="font-weight:700;font-size:14px;">${p.name}</div>
-            <div class="price">${p.price}</div>
-            <div class="muted">ចំណុះ: ${p.size}</div>
-            <button class="btn" onclick="openProductModal('${p.id}')">បញ្ជាទិញ</button>
-          </div>
-        </div>
-      `).join("");
+
+      countEl.textContent = q
+        ? `${filtered.length} result(s) for "${rawQ.trim()}"`
+        : activeCategory === "All"
+          ? `${filtered.length} products`
+          : `${filtered.length} products • ${activeCategory}`;
+
+      gridEl.innerHTML = filtered.length
+        ? filtered.map(p => `
+            <div class="card">
+              <img src="${p.image}" alt="${p.name}" onclick="openProductModal('${p.id}')" onerror="this.style.display='none'">
+              <div class="card-body">
+                <div style="font-weight:700;font-size:14px;">${p.name}</div>
+                <div class="price">${p.price}</div>
+                <div class="muted">ចំណុះ: ${p.size}</div>
+                <button class="btn" onclick="openProductModal('${p.id}')">បញ្ជាទិញ</button>
+              </div>
+            </div>
+          `).join("")
+        : `<div class="muted" style="grid-column:1/-1;padding:16px;text-align:center;">
+             រកមិនឃើញផលិតផល "${rawQ.trim()}" ទេ។ សាកល្បង "សាប៊ូកក់សក់" ឬ "សាប៊ូដុសខ្លួន"។
+           </div>`;
     }
+
+    document.getElementById("searchInput").addEventListener("input", () => {
+      document.getElementById("ordersPanel").classList.remove("active");
+      document.getElementById("mePanel").classList.remove("active");
+      document.getElementById("homeView").style.display = "block";
+      document.querySelectorAll(".nav-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.tab === "home");
+      });
+      renderGrid();
+    });
 
     window.openProductModal = function(id) {
       const p = products.find(x => x.id === id);
@@ -529,7 +591,6 @@
       document.getElementById("meUser").textContent = name;
     }
 
-    document.getElementById("searchInput").addEventListener("input", renderGrid);
     document.getElementById("clearRecent").addEventListener("click", () => {
       recentIds = [];
       localStorage.removeItem("sahara_recent");
@@ -542,6 +603,10 @@
         btn.classList.add("active");
         gridEl.className = `grid cols-${btn.dataset.cols}`;
       });
+    });
+
+    document.querySelectorAll("#catBar [data-cat]").forEach(btn => {
+      btn.addEventListener("click", () => setCategory(btn.dataset.cat));
     });
 
     document.querySelectorAll(".nav-btn").forEach(btn => {
@@ -558,11 +623,10 @@
         homeView.style.display = "block";
 
         if (tab === "categ") {
-          const cats = ["All", ...new Set(products.map(p => p.category))];
-          activeCategory = cats[(cats.indexOf(activeCategory) + 1) % cats.length];
-          renderGrid();
+          setCategory("All");
+          document.getElementById("catBar")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
         } else if (tab === "home") {
-          activeCategory = "All";
+          setCategory("All");
           renderGrid();
         } else if (tab === "orders") {
           homeView.style.display = "none";

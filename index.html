@@ -46,14 +46,14 @@
         const products = [
       {
         name: "សាប៊ូកក់សក់",
-        subtitle: "Sahara Hair Shampoo • Daily scalp & hair care",
-        price: "Ask Price",
+        subtitle: "សាប៊ូកក់សក់​​ សាហារ៉ា • សាប៊ូកក់សក់ សាហារ៉ា ជួយកាត់បន្ថយការជ្រុះសក់ បំបាត់អង្គែ ធ្វើឱ្យសក់ទន់រលោង ពិសេសត្រជាក់ស្បែកក្បាលធ្វើឱ្យអារម្មណ៍ស្រស់ស្រាយក្រោយពីកក់រួច🍃❄️",
+        price: "សាកសួរ តម្លៃ",
         image: "./photo_2026-12-20_13-41-48.jpg"
       },
       {
         name: "សាប៊ូដុសខ្លួន",
-        subtitle: "Sahara Body Wash • Fresh local formula",
-        price: "Ask Price",
+        subtitle: "សាប៊ូដុសខ្លួន ​សាហារ៉ា • មាន gold collagen ជួយអោយស្បែកមានសំណើមភ្លឺរលោង និងសម្លាប់បាក់តេរីបាន99% 🚫🦠",
+        price: "សាកសួរ តម្លៃ",
         image: "./photo_2026-12-20_13-41-49.jpg"
       }
     ];
@@ -64,21 +64,23 @@
       const card = document.createElement("div");
       card.style.cssText = "border:1px solid rgba(255,255,255,0.16); border-radius:12px; padding:14px;";
 
-      card.innerHTML = `
+            card.innerHTML = `
         <img src="${item.image}" alt="${item.name}"
              style="width:100%; max-height:180px; object-fit:cover; border-radius:8px; margin-bottom:10px;"
              onerror="this.style.display='none'">
         <div style="display:flex; justify-content:space-between; gap:8px; align-items:baseline;">
           <strong>${item.name}</strong>
-          <span style="font-size:14px; opacity:0.85;">${item.price}</span>
+          <span style="font-size:14px; opacity:0.85; white-space:nowrap;">${item.price}</span>
         </div>
-        <p style="margin:6px 0 12px; font-size:14px; opacity:0.9;">${item.subtitle}</p>
+        <p style="margin:4px 0 6px; font-size:13px; opacity:0.75;">Size: ${item.size}</p>
+        <p style="margin:0 0 12px; font-size:14px; opacity:0.9;">${item.subtitle}</p>
         <button type="button" class="order-item">Order / Ask Price</button>
       `;
 
       card.querySelector(".order-item").addEventListener("click", () => {
-        const msg = encodeURIComponent(`Hi Sahara Cambodia, I want to ask about: ${item.name}`);
-        tg.openTelegramLink(`https://t.me/SaharaCambodiabot?text=${msg}`);
+       const msg = encodeURIComponent(
+  `Hi Sahara Cambodia, I want to ask about: ${item.name} (${item.size} - ${item.price})`
+);
       });
 
       menuEl.appendChild(card);

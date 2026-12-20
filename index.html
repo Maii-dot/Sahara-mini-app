@@ -2,7 +2,7 @@
 <html lang="km">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <title>Sahara Cambodia</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
@@ -21,18 +21,19 @@
       --border: rgba(255,255,255,0.1);
     }
     * { box-sizing: border-box; }
-    body {
+    html, body {
       margin: 0;
       padding: 12px 12px 96px;
       background: var(--bg);
       color: var(--text);
       font-family: system-ui, -apple-system, sans-serif;
+      overscroll-behavior: none;
     }
     .topbar { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
     .brand { font-weight: 800; letter-spacing: 0.08em; font-size: 18px; }
     .search {
       flex: 1; background: var(--surface); border: 1px solid var(--border);
-      color: var(--text); border-radius: 999px; padding: 9px 14px; font-size: 14px;
+      color: var(--text); border-radius: 999px; padding: 9px 14px; font-size: 16px;
     }
     .carousel {
       display: flex; overflow-x: auto; scroll-snap-type: x mandatory;
@@ -256,11 +257,14 @@
       font-weight: 800; font-size: 13px; cursor: pointer;
     }
 
-    /* Full-Screen Checkout Flow */
+    /* Full-Screen Checkout Flow (locked against keyboard & scroll jumps) */
     .checkout-screen {
-      position: fixed; inset: 0; background: #07070b; color: var(--text);
-      z-index: 200; overflow-y: auto; overscroll-behavior: contain; overflow-anchor: none;
-      display: none; padding: 14px 16px calc(116px + env(safe-area-inset-bottom));
+      position: fixed; left: 0; right: 0; top: 0; height: var(--co-vh, 100dvh);
+      background: #07070b; color: var(--text);
+      z-index: 200; overflow-y: auto; -webkit-overflow-scrolling: touch;
+      overscroll-behavior: none; overflow-anchor: none;
+      display: none; padding: 14px 16px 104px;
+      touch-action: pan-y;
     }
     .checkout-screen.open { display: block; }
     .co-header {
@@ -307,8 +311,8 @@
     .co-static-fields { display: grid; gap: 10px; }
     .co-input, .co-textarea {
       width: 100%; background: #101016; border: 1px solid var(--border);
-      color: var(--text); border-radius: 12px; padding: 12px 14px; font-size: 14px;
-      font-family: inherit;
+      color: var(--text); border-radius: 12px; padding: 12px 14px; font-size: 16px;
+      font-family: inherit; scroll-margin-top: 120px;
     }
     .co-textarea { min-height: 76px; resize: vertical; }
 
@@ -318,6 +322,7 @@
       width: 100%; height: 220px; flex-shrink: 0;
       border-radius: 14px; overflow: hidden; border: 1px solid var(--border);
       background: #12121a; margin-top: 10px;
+      touch-action: none;
     }
     .locate-btn {
       width: 100%; margin-top: 10px; padding: 12px; border-radius: 12px;
@@ -364,8 +369,8 @@
 
     .co-bottom-bar {
       position: fixed; left: 0; right: 0; bottom: 0;
-      padding: 12px 16px calc(16px + env(safe-area-inset-bottom));
-      background: rgba(11, 11, 16, 0.95); backdrop-filter: blur(14px);
+      padding: 12px 16px calc(14px + env(safe-area-inset-bottom));
+      background: rgba(11, 11, 16, 0.96); backdrop-filter: blur(14px);
       border-top: 1px solid var(--border); z-index: 210;
     }
     .co-pay-btn {
@@ -526,8 +531,8 @@
       <div class="co-section-label">Delivery Info</div>
       <div class="co-card co-static-fields">
         <input id="coNameInput" class="co-input" type="text" placeholder="Full Name / ឈ្មោះពេញ *" />
-        <input id="coPhoneInput" class="co-input" type="tel" placeholder="Phone Number (e.g. 086 525 989) *" />
-        <input id="coAddressInput" class="co-input" type="text" placeholder="Street / Sangkat / Khan (e.g. Hanoi St) *" />
+        <input id="coPhoneInput" class="co-input" type="tel" placeholder="Phone Number *" />
+        <input id="coAddressInput" class="co-input" type="text" placeholder="Street / Sangkat / Khan *" />
         <div id="coDeliveryError" class="co-error"></div>
       </div>
 
@@ -624,6 +629,14 @@
     const tg = window.Telegram?.WebApp;
     tg?.ready?.();
     tg?.expand?.();
+
+    function syncCheckoutViewport() {
+      const vh = window.visualViewport?.height || tg?.viewportStableHeight || window.innerHeight;
+      document.documentElement.style.setProperty("--co-vh", `${Math.round(vh)}px`);
+    }
+    syncCheckoutViewport();
+    window.visualViewport?.addEventListener("resize", syncCheckoutViewport);
+    tg?.onEvent?.("viewportChanged", syncCheckoutViewport);
 
     const products = [
       {
@@ -1064,7 +1077,7 @@
     });
 
     /* Map Pin Helpers */
-    function setMapPin(lat, lng, labelText) {
+    function setMapPin(lat, lng, labelText, shouldPan = true) {
       deliveryInfo.lat = Number(lat.toFixed(6));
       deliveryInfo.lng = Number(lng.toFixed(6));
       deliveryInfo.pin = labelText || `${deliveryInfo.lat}, ${deliveryInfo.lng}`;
@@ -1083,7 +1096,9 @@
         } else {
           pinMarker.setLatLng([lat, lng]);
         }
-        leafletMap.setView([lat, lng], 15);
+        if (shouldPan) {
+          leafletMap.panTo([lat, lng], { animate: false });
+        }
       }
     }
 
@@ -1096,14 +1111,14 @@
       const startLng = deliveryInfo.lng || 104.899;
 
       if (!leafletMap) {
-        leafletMap = L.map("pinMap", { zoomControl: true }).setView([startLat, startLng], 14);
+        leafletMap = L.map("pinMap", { zoomControl: true, scrollWheelZoom: false }).setView([startLat, startLng], 14);
         L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19 }).addTo(leafletMap);
-        leafletMap.on("click", (e) => setMapPin(e.latlng.lat, e.latlng.lng));
+        leafletMap.on("click", (e) => setMapPin(e.latlng.lat, e.latlng.lng, "", false));
       }
 
       if (deliveryInfo.pin) {
-        setMapPin(startLat, startLng, deliveryInfo.pin);
-      } else {
+        setMapPin(startLat, startLng, deliveryInfo.pin, false);
+      } else if (!pinMarker) {
         pinMarker = L.circleMarker([startLat, startLng], {
           radius: 9,
           color: "#ffffff",
@@ -1113,8 +1128,21 @@
         }).addTo(leafletMap);
       }
 
-      setTimeout(() => leafletMap?.invalidateSize(), 140);
+      setTimeout(() => leafletMap?.invalidateSize({ animate: false }), 140);
     }
+
+    // Keep checkout anchored without recentering the map on keyboard open/close
+    checkoutScreenEl.addEventListener("focusin", (e) => {
+      if (e.target.matches("input, textarea")) {
+        checkoutScreenEl.dataset.typing = "1";
+      }
+      syncCheckoutViewport();
+    });
+    checkoutScreenEl.addEventListener("focusout", () => {
+      delete checkoutScreenEl.dataset.typing;
+      syncCheckoutViewport();
+      setTimeout(() => leafletMap?.invalidateSize({ animate: false }), 220);
+    });
 
     /* Checkout Flow Helpers */
     function setCheckoutStep(step) {
@@ -1133,7 +1161,7 @@
       const btn = document.getElementById("coPrimaryBtn");
       if (step === 1) {
         btn.textContent = "Continue to Payment";
-        setTimeout(() => leafletMap?.invalidateSize(), 120);
+        setTimeout(() => leafletMap?.invalidateSize({ animate: false }), 120);
       } else if (step === 2) {
         const totalStr = pricing.hasNumeric ? formatMoney(pricing.total) : "Order";
         btn.textContent = paymentMethod === "KHQR Pay"
@@ -1188,6 +1216,7 @@
 
     function openCheckoutScreen() {
       if (!cart.length) return;
+      syncCheckoutViewport();
       closeCartSheet();
       document.getElementById("coNameInput").value = deliveryInfo.name || "";
       document.getElementById("coPhoneInput").value = deliveryInfo.phone || "";
@@ -1217,17 +1246,17 @@
     document.getElementById("coPinSearchInput").addEventListener("input", (e) => {
       const q = e.target.value.trim().toLowerCase();
       const match = presets.find(p => p.label.toLowerCase().includes(q));
-      if (match) setMapPin(match.lat, match.lng, match.label);
+      if (match) setMapPin(match.lat, match.lng, match.label, true);
     });
 
     document.getElementById("locateMeBtn").addEventListener("click", () => {
       if (!navigator.geolocation) {
-        setMapPin(11.576, 104.899, "Toul Kork, Phnom Penh");
+        setMapPin(11.576, 104.899, "Toul Kork, Phnom Penh", true);
         return;
       }
       navigator.geolocation.getCurrentPosition(
-        (pos) => setMapPin(pos.coords.latitude, pos.coords.longitude, "GPS located"),
-        () => setMapPin(11.576, 104.899, "Toul Kork, Phnom Penh"),
+        (pos) => setMapPin(pos.coords.latitude, pos.coords.longitude, "GPS located", true),
+        () => setMapPin(11.576, 104.899, "Toul Kork, Phnom Penh", true),
         { enableHighAccuracy: true, timeout: 8000 }
       );
     });

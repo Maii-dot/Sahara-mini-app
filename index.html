@@ -35,6 +35,18 @@
       flex: 1; background: var(--surface); border: 1px solid var(--border);
       color: var(--text); border-radius: 999px; padding: 9px 14px; font-size: 16px;
     }
+
+    /* Start / Welcome Banner inside Mini App */
+    .welcome-card {
+      background: linear-gradient(135deg, rgba(56,189,248,0.14), rgba(99,102,241,0.16));
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 12px;
+    }
+    .welcome-title { font-weight: 800; font-size: 14px; margin-bottom: 4px; }
+    .welcome-copy { font-size: 13px; line-height: 1.6; color: #e4e4e7; }
+
     .carousel {
       display: flex; overflow-x: auto; scroll-snap-type: x mandatory;
       gap: 10px; border-radius: 14px; scrollbar-width: none;
@@ -322,6 +334,29 @@
       color: #fff; font-weight: 800; font-size: 15px; cursor: pointer;
     }
     .co-error { color: #f87171; font-size: 12px; min-height: 16px; }
+
+    .done-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.78);
+      display: none; align-items: center; justify-content: center;
+      padding: 18px; z-index: 300;
+    }
+    .done-backdrop.open { display: flex; }
+    .done-card {
+      width: 100%; max-width: 420px; background: #15151b;
+      border: 1px solid rgba(255,255,255,0.14); border-radius: 18px;
+      padding: 18px; color: var(--text);
+    }
+    .done-title { font-size: 18px; font-weight: 800; margin-bottom: 8px; }
+    .done-copy { font-size: 13px; line-height: 1.65; color: #d4d4d8; margin-bottom: 14px; }
+    .done-summary {
+      background: #0e0e13; border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px; padding: 10px; font-size: 12px;
+      white-space: pre-wrap; margin: 0 0 14px; font-family: inherit;
+    }
+    .done-btn {
+      width: 100%; border: 0; border-radius: 12px; padding: 13px;
+      background: var(--accent); color: #06131a; font-weight: 800; cursor: pointer;
+    }
   </style>
 </head>
 <body>
@@ -331,6 +366,13 @@
   </div>
 
   <div id="homeView">
+    <div class="welcome-card">
+      <div class="welcome-title">សូមស្វាគមន៍មកកាន់ SAHARA CAMBODIA ❤️</div>
+      <div class="welcome-copy">
+        សារ៉ាជាផលិតផលរបស់កូនខ្មែរ ១០០% ផលិតនៅក្នុងប្រទេសកម្ពុជា គាំទ្រផលិតផលក្នុងស្រុក បង្កើនការងារប្រជាជនខ្មែរ ថែសេដ្ឋកិច្ចជាតិ។
+      </div>
+    </div>
+
     <div id="carousel" class="carousel"></div>
     <div id="dots" class="dots"></div>
 
@@ -563,6 +605,17 @@
     </div>
   </div>
 
+  <div id="orderDoneModal" class="done-backdrop" aria-hidden="true">
+    <div class="done-card">
+      <div class="done-title">អរគុណសម្រាប់ការបញ្ជាទិញ! ❤️</div>
+      <div class="done-copy">
+        សារ៉ាជាផលិតផលរបស់កូនខ្មែរ ១០០% ផលិតនៅក្នុងប្រទេសកម្ពុជា គាំទ្រផលិតផលក្នុងស្រុក បង្កើនការងារប្រជាជនខ្មែរ ថែសេដ្ឋកិច្ចជាតិ។
+      </div>
+      <pre id="orderDoneSummary" class="done-summary"></pre>
+      <button id="orderDoneTelegramBtn" type="button" class="done-btn">បន្តផ្ញើវិក្កយបត្រទៅ Telegram</button>
+    </div>
+  </div>
+
   <script>
     const tg = window.Telegram?.WebApp;
     tg?.ready?.();
@@ -634,6 +687,7 @@
     let paymentMethod = "KHQR Pay";
     let promoDiscount = 0;
     let appliedPromoCode = "";
+    let pendingTelegramUrl = "";
     let leafletMap = null;
     let pinMarker = null;
 
@@ -654,6 +708,7 @@
     const modalEl = document.getElementById("productModal");
     const sheetEl = document.getElementById("cartSheet");
     const checkoutScreenEl = document.getElementById("checkoutScreen");
+    const orderDoneModalEl = document.getElementById("orderDoneModal");
     const homeViewEl = document.getElementById("homeView");
     const ordersPanelEl = document.getElementById("ordersPanel");
     const mePanelEl = document.getElementById("mePanel");
@@ -1019,11 +1074,21 @@
         orders = orders.slice(0, 15);
         localStorage.setItem("sahara_orders", JSON.stringify(orders));
         renderOrders();
-        const url = `https://t.me/saharacambodiabot?text=${encodeURIComponent("បញ្ជាទិញ Sahara:\n" + fullSummary)}`;
+        pendingTelegramUrl = `https://t.me/saharacambodiabot?text=${encodeURIComponent("បញ្ជាទិញ Sahara:\n" + fullSummary)}`;
         cart = []; promoDiscount = 0; appliedPromoCode = ""; updateBadge();
         checkoutScreenEl.classList.remove("open");
-        tg?.openTelegramLink ? tg.openTelegramLink(url) : window.open(url, "_blank");
+        checkoutScreenEl.setAttribute("aria-hidden", "true");
+        document.getElementById("orderDoneSummary").textContent = fullSummary;
+        orderDoneModalEl.classList.add("open");
+        orderDoneModalEl.setAttribute("aria-hidden", "false");
       }
+    });
+
+    document.getElementById("orderDoneTelegramBtn").addEventListener("click", () => {
+      orderDoneModalEl.classList.remove("open");
+      orderDoneModalEl.setAttribute("aria-hidden", "true");
+      if (!pendingTelegramUrl) return;
+      tg?.openTelegramLink ? tg.openTelegramLink(pendingTelegramUrl) : window.open(pendingTelegramUrl, "_blank");
     });
 
     function renderOrders() {

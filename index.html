@@ -603,6 +603,8 @@
     tg?.ready?.();
     tg?.expand?.();
 
+    const WORKER_ORDER_URL = "https://saharabot.rossophanmaimey.workers.dev/order";
+
     function syncCheckoutViewport() {
       const vh = window.visualViewport?.height || tg?.viewportStableHeight || window.innerHeight;
       document.documentElement.style.setProperty("--co-vh", `${Math.round(vh)}px`);
@@ -1052,10 +1054,22 @@
           `Address: ${deliveryInfo.address}`, `Payment: ${paymentMethod}`, `Timing: ${deliveryTiming}`,
           note ? `Note: ${note}` : null
         ].filter(Boolean).join("\n") + pinLine;
+
         orders.unshift({ date: new Date().toLocaleString(), summary: fullSummary });
         orders = orders.slice(0, 15);
         localStorage.setItem("sahara_orders", JSON.stringify(orders));
         renderOrders();
+
+        const tgHandle = tgUser?.username
+          ? `@${tgUser.username}`
+          : (tgUser?.id ? `ID:${tgUser.id}` : "Guest");
+
+        fetch(WORKER_ORDER_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ summary: fullSummary, tgUser: tgHandle })
+        }).catch(() => {});
+
         pendingTelegramUrl = `https://t.me/saharacambodiabot?text=${encodeURIComponent("បញ្ជាទិញ Sahara:\n" + fullSummary)}`;
         cart = []; promoDiscount = 0; appliedPromoCode = ""; updateBadge();
         checkoutScreenEl.classList.remove("open");

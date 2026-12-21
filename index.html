@@ -1,56 +1,703 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+  <title>Sahara Cambodia</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    :root {
+      --bg: #0b0b0e;
+      --surface: #15151b;
+      --surface-2: #1e1e26;
+      --text: #f5f5f7;
+      --muted: #9a9aa6;
+      --accent: #38bdf8;
+      --indigo: #6366f1;
+      --indigo-2: #4f46e5;
+      --danger: #ef4444;
+      --border: rgba(255,255,255,0.1);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 12px 12px 96px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, sans-serif;
+      overscroll-behavior: none;
+    }
+    .topbar { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .brand { font-weight: 800; letter-spacing: 0.08em; font-size: 18px; }
+    .search {
+      flex: 1; background: var(--surface); border: 1px solid var(--border);
+      color: var(--text); border-radius: 999px; padding: 9px 14px; font-size: 16px;
+    }
+    .carousel {
+      display: flex; overflow-x: auto; scroll-snap-type: x mandatory;
+      gap: 10px; border-radius: 14px; scrollbar-width: none;
+    }
+    .carousel::-webkit-scrollbar { display: none; }
+    .slide {
+      flex: 0 0 92%; scroll-snap-align: start; position: relative;
+      border-radius: 14px; overflow: hidden; height: 170px; background: var(--surface-2); cursor: pointer;
+    }
+    .slide img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .slide-caption {
+      position: absolute; inset: auto 0 0; padding: 12px;
+      background: linear-gradient(transparent, rgba(0,0,0,0.82));
+    }
+    .dots { display: flex; justify-content: center; gap: 6px; margin: 8px 0 16px; }
+    .dot { width: 6px; height: 6px; border-radius: 999px; background: rgba(255,255,255,0.25); }
+    .dot.active { width: 16px; background: var(--text); }
+
+    .section-head { display: flex; justify-content: space-between; align-items: center; margin: 14px 0 8px; }
+    .section-title { font-weight: 700; font-size: 15px; }
+    .muted { color: var(--muted); font-size: 12px; }
+
+    .shelf { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+    .shelf::-webkit-scrollbar { display: none; }
+    .mini-card {
+      flex: 0 0 132px; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; overflow: hidden; cursor: pointer;
+    }
+    .mini-card img { width: 100%; height: 112px; object-fit: cover; display: block; }
+    .mini-body { padding: 8px; }
+    .price { color: var(--accent); font-weight: 700; font-size: 12px; margin-top: 4px; white-space: nowrap; }
+
+    .view-toggle { display: flex; gap: 4px; background: var(--surface); padding: 3px; border-radius: 8px; }
+    .view-toggle button {
+      border: 0; background: transparent; color: var(--muted);
+      padding: 4px 8px; border-radius: 6px; cursor: pointer; font-size: 12px;
+    }
+    .view-toggle button.active { background: var(--surface-2); color: var(--text); }
+
+    .cat-bar { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 10px; }
+    .cat-pill {
+      border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+      font-size: 12px; font-weight: 600; padding: 6px 12px; border-radius: 999px;
+      cursor: pointer; white-space: nowrap;
+    }
+    .cat-pill.active { background: #e0f2fe; color: #0369a1; border-color: transparent; }
+
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .grid.cols-1 { grid-template-columns: 1fr; }
+    .grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; overflow: hidden; display: flex; flex-direction: column;
+    }
+    .card img { width: 100%; height: 150px; object-fit: cover; background: var(--surface-2); cursor: pointer; }
+    .card-body { padding: 10px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+    .btn {
+      margin-top: auto; width: 100%; border: 0; border-radius: 9px;
+      padding: 9px; font-weight: 700; cursor: pointer; background: var(--accent); color: #06131a;
+    }
+
+    .panel {
+      display: none; background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px; margin-top: 12px;
+    }
+    .panel.active { display: block; }
+
+    .bottom-wrap {
+      position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom));
+      display: flex; align-items: center; gap: 8px; z-index: 20;
+    }
+    .nav-pill {
+      flex: 1; display: flex; justify-content: space-around;
+      background: rgba(24, 24, 32, 0.92); backdrop-filter: blur(14px);
+      border: 1px solid var(--border); border-radius: 999px; padding: 8px 6px;
+    }
+    .nav-btn {
+      background: none; border: 0; color: var(--muted); font-size: 11px;
+      display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer;
+    }
+    .nav-btn.active { color: var(--text); }
+    .cart-fab {
+      position: relative; width: 52px; height: 52px; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      font-size: 18px; cursor: pointer;
+    }
+    .badge {
+      position: absolute; top: -3px; right: -3px; min-width: 20px; height: 20px;
+      border-radius: 999px; background: var(--danger); color: #fff;
+      font-size: 11px; font-weight: 700; display: grid; place-items: center; padding: 0 5px;
+    }
+
+    .modal-overlay {
+      position: fixed; inset: 0; background: #ffffff; color: #111827;
+      z-index: 100; overflow-y: auto; display: none; padding-bottom: 100px;
+    }
+    .modal-overlay.open { display: block; }
+    .modal-hero { position: relative; width: 100%; height: 340px; background: #111; }
+    .modal-hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .modal-top-actions {
+      position: absolute; top: 14px; left: 14px; right: 14px;
+      display: flex; justify-content: space-between;
+    }
+    .icon-circle {
+      width: 36px; height: 36px; border-radius: 999px; border: 0;
+      background: rgba(0,0,0,0.45); color: #fff; font-size: 16px;
+      backdrop-filter: blur(8px); cursor: pointer; display: grid; place-items: center;
+    }
+    .modal-body { padding: 16px; }
+    .modal-title { font-size: 22px; font-weight: 800; margin: 0 0 4px; }
+    .modal-tag { font-size: 12px; color: #6b7280; letter-spacing: 0.04em; margin-bottom: 12px; }
+    .modal-price-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; gap: 8px; }
+    .modal-price { font-size: 20px; font-weight: 800; color: #0284c7; white-space: nowrap; }
+    .pill-tag {
+      background: #e0f2fe; color: #0369a1; font-size: 12px; font-weight: 600;
+      padding: 6px 12px; border-radius: 999px; white-space: nowrap;
+    }
+    .info-box {
+      border: 1px solid #e5e7eb; border-radius: 14px; padding: 14px; margin-bottom: 12px;
+    }
+    .info-label { font-size: 13px; color: #6b7280; margin-bottom: 8px; font-weight: 600; }
+    .spec-row { display: flex; justify-content: space-between; font-size: 14px; font-weight: 600; }
+    .desc-text { font-size: 14px; line-height: 1.65; color: #374151; margin: 0; }
+    .modal-bar {
+      position: fixed; left: 50%; transform: translateX(-50%);
+      bottom: calc(16px + env(safe-area-inset-bottom));
+      background: rgba(255,255,255,0.96); backdrop-filter: blur(12px);
+      border: 1px solid #e5e7eb; border-radius: 999px; padding: 6px 8px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.18);
+      display: flex; align-items: center; gap: 10px; z-index: 101;
+    }
+    .qty-control {
+      display: flex; align-items: center; gap: 12px;
+      background: #f3f4f6; border-radius: 999px; padding: 6px 12px;
+    }
+    .qty-btn {
+      width: 26px; height: 26px; border-radius: 999px; border: 0;
+      background: #fff; color: #111; font-size: 16px; font-weight: 700; cursor: pointer;
+    }
+    .modal-order-btn {
+      border: 0; border-radius: 999px; background: #111827; color: #fff;
+      padding: 11px 22px; font-weight: 700; font-size: 14px; cursor: pointer; white-space: nowrap;
+    }
+
+    .sheet-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.65);
+      display: none; align-items: flex-end; z-index: 120;
+    }
+    .sheet-backdrop.open { display: flex; }
+    .sheet {
+      width: 100%; max-height: 82vh; overflow-y: auto;
+      background: #141419; border-top-left-radius: 22px; border-top-right-radius: 22px;
+      border-top: 1px solid var(--border); padding: 10px 16px calc(24px + env(safe-area-inset-bottom));
+    }
+    .sheet-handle {
+      width: 40px; height: 4px; border-radius: 999px;
+      background: rgba(255,255,255,0.22); margin: 0 auto 12px;
+    }
+    .sheet-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .sheet-title-wrap { display: flex; align-items: baseline; gap: 8px; }
+    .sheet-close { background: none; border: 0; color: var(--muted); font-size: 18px; cursor: pointer; padding: 4px; }
+    .cart-item-card {
+      display: flex; gap: 12px; align-items: center;
+      background: #1c1c24; border: 1px solid var(--border);
+      border-radius: 14px; padding: 10px; margin-bottom: 10px;
+    }
+    .cart-thumb { width: 56px; height: 56px; border-radius: 10px; object-fit: cover; background: var(--surface-2); flex-shrink: 0; }
+    .cart-meta { flex: 1; min-width: 0; }
+    .cart-name { font-weight: 700; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cart-sub { color: var(--muted); font-size: 12px; margin-top: 3px; }
+    .cart-controls { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .cart-icon-btn {
+      width: 30px; height: 30px; border-radius: 999px;
+      border: 1px solid var(--border); background: #262632; color: var(--text);
+      cursor: pointer; font-size: 14px; font-weight: 700; display: grid; place-items: center;
+    }
+    .cart-icon-btn.plus { background: var(--accent); color: #06131a; border-color: transparent; }
+    .cart-qty-num { min-width: 18px; text-align: center; font-weight: 700; font-size: 13px; }
+    .cart-line-price { min-width: 54px; text-align: right; font-weight: 800; font-size: 14px; color: var(--text); }
+    .cart-summary {
+      margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--border);
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .summary-row { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--muted); }
+    .summary-row.total { font-size: 16px; font-weight: 800; color: var(--text); margin-top: 2px; }
+    .sheet-actions { display: grid; grid-template-columns: 1fr 1.35fr; gap: 10px; margin-top: 14px; }
+    .btn-ghost {
+      border: 1px solid var(--border); border-radius: 12px;
+      background: #22222c; color: var(--text); padding: 12px; font-weight: 700; font-size: 13px; cursor: pointer;
+    }
+    .btn-primary-sheet {
+      border: 0; border-radius: 12px;
+      background: var(--accent); color: #06131a; padding: 12px; font-weight: 800; font-size: 13px; cursor: pointer;
+    }
+
+    .checkout-screen {
+      position: fixed; left: 0; right: 0; top: 0; height: var(--co-vh, 100dvh);
+      background: #07070b; color: var(--text);
+      z-index: 200; overflow-y: auto; -webkit-overflow-scrolling: touch;
+      overscroll-behavior: none; overflow-anchor: none;
+      display: none; padding: 14px 16px 104px;
+      touch-action: pan-y;
+    }
+    .checkout-screen.open { display: block; }
+    .co-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+    .co-back {
+      width: 38px; height: 38px; border-radius: 999px;
+      border: 1px solid var(--border); background: #16161f; color: var(--text);
+      font-size: 18px; cursor: pointer; display: grid; place-items: center;
+    }
+    .co-brand { text-align: center; }
+    .co-brand-title { font-weight: 800; font-size: 14px; letter-spacing: 0.08em; }
+    .co-brand-sub { font-size: 11px; color: var(--muted); }
+    .co-title { font-size: 26px; font-weight: 800; margin: 4px 0 14px; }
+    .stepper { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 22px; }
+    .step-item { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .step-circle {
+      width: 30px; height: 30px; border-radius: 999px;
+      background: #1b1b24; border: 1px solid var(--border); color: var(--muted);
+      font-weight: 800; font-size: 13px; display: grid; place-items: center;
+    }
+    .step-item.active .step-circle { background: var(--indigo); border-color: var(--indigo); color: #fff; }
+    .step-item.done .step-circle { background: #1d4ed8; border-color: #3b82f6; color: #fff; }
+    .step-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .step-item.active .step-label { color: #818cf8; }
+    .co-section-label {
+      font-size: 12px; font-weight: 800; letter-spacing: 0.08em;
+      color: var(--muted); text-transform: uppercase; margin: 18px 0 10px;
+    }
+    .co-card { background: #16161e; border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 14px; }
+    .co-static-fields { display: grid; gap: 10px; }
+    .co-input, .co-textarea {
+      width: 100%; background: #101016; border: 1px solid var(--border);
+      color: var(--text); border-radius: 12px; padding: 12px 14px; font-size: 16px;
+      font-family: inherit; scroll-margin-top: 120px;
+    }
+    .co-textarea { min-height: 76px; resize: vertical; }
+    .pin-header { display: flex; justify-content: space-between; align-items: center; margin: 18px 0 8px; }
+    .pin-status { color: #818cf8; font-size: 12px; font-weight: 700; }
+    #pinMap {
+      width: 100%; height: 220px; flex-shrink: 0; border-radius: 14px;
+      overflow: hidden; border: 1px solid var(--border); background: #12121a; margin-top: 10px; touch-action: none;
+    }
+    .locate-btn {
+      width: 100%; margin-top: 10px; padding: 12px; border-radius: 12px;
+      border: 1px solid var(--border); background: #1b1b24; color: #c7d2fe; font-weight: 700; font-size: 13px; cursor: pointer;
+    }
+    .timing-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .timing-btn {
+      border-radius: 14px; padding: 13px 12px; font-weight: 700; font-size: 13px;
+      cursor: pointer; border: 1px solid #3f3f52; background: transparent; color: var(--text);
+    }
+    .timing-btn.active { background: var(--indigo); border-color: var(--indigo); color: #fff; }
+    .promo-row { display: flex; gap: 8px; align-items: center; }
+    .promo-apply {
+      border: 0; border-radius: 11px; background: #272733; color: var(--text);
+      padding: 10px 16px; font-weight: 700; font-size: 13px; cursor: pointer; white-space: nowrap;
+    }
+    .order-accordion-head { display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-weight: 700; font-size: 14px; }
+    .order-accordion-items { margin-top: 10px; display: none; border-top: 1px solid var(--border); padding-top: 10px; }
+    .order-accordion-items.open { display: block; }
+    .co-summary-list { display: grid; gap: 8px; margin-top: 12px; }
+    .co-summary-row { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+    .co-summary-row.total { font-size: 17px; font-weight: 800; color: var(--text); padding-top: 6px; }
+    .co-zone { color: #818cf8; font-size: 13px; font-weight: 700; margin-top: 10px; }
+    .pay-option {
+      display: flex; align-items: center; gap: 12px; padding: 14px;
+      border-radius: 16px; background: #16161e; border: 1.5px solid rgba(255,255,255,0.1);
+      cursor: pointer; margin-bottom: 10px;
+    }
+    .pay-option.active { border-color: var(--indigo); background: #19192b; }
+    .pay-icon {
+      width: 42px; height: 42px; border-radius: 12px; background: #262636;
+      display: grid; place-items: center; font-size: 20px; flex-shrink: 0;
+    }
+    .co-bottom-bar {
+      position: fixed; left: 0; right: 0; bottom: 0;
+      padding: 12px 16px calc(14px + env(safe-area-inset-bottom));
+      background: rgba(11, 11, 16, 0.96); backdrop-filter: blur(14px);
+      border-top: 1px solid var(--border); z-index: 210;
+    }
+    .co-pay-btn {
+      width: 100%; border: 0; border-radius: 16px; padding: 15px 18px;
+      background: linear-gradient(90deg, var(--indigo-2), var(--indigo));
+      color: #fff; font-weight: 800; font-size: 15px; cursor: pointer;
+    }
+    .co-error { color: #f87171; font-size: 12px; min-height: 16px; }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">SAHARA</div>
+    <input id="searchInput" class="search" type="search" placeholder="Search products / ស្វែងរក..." />
+  </div>
+
+  <div id="homeView">
+    <div id="carousel" class="carousel"></div>
+    <div id="dots" class="dots"></div>
+
+    <div class="section-head">
+      <span class="section-title">Recently Viewed</span>
+      <button id="clearRecent" class="muted" style="background:none;border:0;cursor:pointer;">Clear All</button>
+    </div>
+    <div id="recentShelf" class="shelf"></div>
+
+    <div class="section-head">
+      <span id="catalogCount" class="muted"></span>
+      <div class="view-toggle">
+        <button data-cols="1">☰</button>
+        <button data-cols="2" class="active">⊞</button>
+        <button data-cols="3">⋮⋮⋮</button>
+      </div>
+    </div>
+
+    <div id="catBar" class="cat-bar">
+      <button type="button" class="cat-pill active" data-cat="All">ទាំងអស់</button>
+      <button type="button" class="cat-pill" data-cat="Hair Care">Hair Care</button>
+      <button type="button" class="cat-pill" data-cat="Body Care">Body Care</button>
+    </div>
+
+    <div id="grid" class="grid"></div>
+  </div>
+
+  <div id="ordersPanel" class="panel">
+    <div class="section-title" style="margin-bottom:8px;">Orders • ប្រវត្តិបញ្ជាទិញ</div>
+    <div id="ordersList" class="muted">No orders submitted yet.</div>
+  </div>
+
+  <div id="mePanel" class="panel">
+    <div class="section-title" style="margin-bottom:8px;">Me • គណនី & កន្លែងលក់</div>
+    <div id="meUser" style="margin-bottom:10px;font-weight:600;"></div>
+    <div class="muted" style="line-height:1.6;">
+      - Bot: @saharacambodiabot<br />
+      - Phnom Penh (Toul Kork & partner marts) & Siem Reap stockists
+    </div>
+  </div>
+
+  <div class="bottom-wrap">
+    <div class="nav-pill">
+      <button class="nav-btn active" data-tab="home"><span>⌂</span><span>Home</span></button>
+      <button class="nav-btn" data-tab="categ"><span>◫</span><span>Categ</span></button>
+      <button class="nav-btn" data-tab="orders"><span>☰</span><span>Orders</span></button>
+      <button class="nav-btn" data-tab="me"><span>☺</span><span>Me</span></button>
+    </div>
+    <button id="cartBtn" class="cart-fab" aria-label="Cart">
+      🛒
+      <span id="cartBadge" class="badge">0</span>
+    </button>
+  </div>
+
+  <div id="productModal" class="modal-overlay" aria-hidden="true">
+    <div class="modal-hero">
+      <img id="mImg" src="" alt="">
+      <div class="modal-top-actions">
+        <button id="mClose" class="icon-circle" aria-label="Close">✕</button>
+        <button id="mShare" class="icon-circle" aria-label="Share">↗</button>
+      </div>
+    </div>
+    <div class="modal-body">
+      <h2 id="mTitle" class="modal-title"></h2>
+      <div id="mTag" class="modal-tag"></div>
+      <div class="modal-price-row">
+        <div id="mPrice" class="modal-price"></div>
+        <div id="mStock" class="pill-tag"></div>
+      </div>
+      <div class="info-box">
+        <div class="info-label">Specifications • លក្ខណៈសម្បត្តិ</div>
+        <div class="spec-row">
+          <span style="color:#6b7280;font-weight:400;">ចំណុះ (Capacity)</span>
+          <span id="mSize"></span>
+        </div>
+      </div>
+      <div class="info-box">
+        <div class="info-label">Description • ការពិពណ៌នា</div>
+        <p id="mDesc" class="desc-text"></p>
+      </div>
+    </div>
+    <div class="modal-bar">
+      <div class="qty-control">
+        <button id="qtyMinus" class="qty-btn">−</button>
+        <span id="qtyVal" style="font-weight:700; min-width:16px; text-align:center;">1</span>
+        <button id="qtyPlus" class="qty-btn">+</button>
+      </div>
+      <button id="mAddBtn" class="modal-order-btn">បញ្ជាទិញ</button>
+    </div>
+  </div>
+
+  <div id="cartSheet" class="sheet-backdrop" aria-hidden="true">
+    <div class="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <div class="sheet-title-wrap">
+          <span class="section-title">Cart</span>
+          <span id="cartCountLabel" class="muted">0 items</span>
+        </div>
+        <button id="closeSheet" class="sheet-close" aria-label="Close cart">✕</button>
+      </div>
+      <div id="cartItems"></div>
+      <div id="cartSummary" class="cart-summary"></div>
+      <div class="sheet-actions">
+        <button id="viewFullCartBtn" type="button" class="btn-ghost">បន្តទិញទៀត</button>
+        <button id="checkoutBtn" type="button" class="btn-primary-sheet">ធ្វើការបញ្ជាទិញ</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="checkoutScreen" class="checkout-screen" aria-hidden="true">
+    <div class="co-header">
+      <button id="coBackBtn" type="button" class="co-back" aria-label="Back">‹</button>
+      <div class="co-brand">
+        <div class="co-brand-title">SAHARA CAMBODIA</div>
+        <div class="co-brand-sub">mini app</div>
+      </div>
+      <div style="width:38px;"></div>
+    </div>
+
+    <div class="co-title">Checkout</div>
+
+    <div class="stepper">
+      <div class="step-item active" data-step-indicator="1">
+        <div class="step-circle">1</div>
+        <div class="step-label">Delivery</div>
+      </div>
+      <div class="step-item" data-step-indicator="2">
+        <div class="step-circle">2</div>
+        <div class="step-label">Payment</div>
+      </div>
+      <div class="step-item" data-step-indicator="3">
+        <div class="step-circle">3</div>
+        <div class="step-label">Confirm</div>
+      </div>
+    </div>
+
+    <div id="coStep1">
+      <div class="co-section-label">Delivery Info</div>
+      <div class="co-card co-static-fields">
+        <input id="coNameInput" class="co-input" type="text" placeholder="Full Name / ឈ្មោះពេញ *" />
+        <input id="coPhoneInput" class="co-input" type="tel" placeholder="Phone Number *" />
+        <input id="coAddressInput" class="co-input" type="text" placeholder="Street / Sangkat / Khan *" />
+        <div id="coDeliveryError" class="co-error"></div>
+      </div>
+
+      <div class="pin-header">
+        <div class="co-section-label" style="margin:0;">Drop Your Pin</div>
+        <div id="coPinStatus" class="pin-status">Tap map to pin</div>
+      </div>
+      <div class="co-card">
+        <input id="coPinSearchInput" class="co-input" type="search" list="khLocationPresets" placeholder="Search location (e.g. Toul Kork, Sen Sok, Siem Reap)..." />
+        <datalist id="khLocationPresets">
+          <option value="Toul Kork, Phnom Penh"></option>
+          <option value="Sen Sok, Phnom Penh"></option>
+          <option value="BKK1, Phnom Penh"></option>
+          <option value="Russian Market, Phnom Penh"></option>
+          <option value="Siem Reap"></option>
+        </datalist>
+        <div id="pinMap"></div>
+        <button id="locateMeBtn" type="button" class="locate-btn">◎ Back to my location</button>
+      </div>
+
+      <div class="timing-row">
+        <button id="deliverNowBtn" type="button" class="timing-btn active">Deliver Now</button>
+        <button id="scheduleBtn" type="button" class="timing-btn">Schedule for Later</button>
+      </div>
+      <div id="scheduleWrap" style="display:none;margin-top:10px;">
+        <input id="scheduleTimeInput" class="co-input" type="text" placeholder="Preferred time (e.g. Tomorrow 2:00 PM)" />
+      </div>
+
+      <div class="co-card" style="margin-top:12px;">
+        <textarea id="coNoteInput" class="co-textarea" placeholder="Note (optional)"></textarea>
+      </div>
+
+      <div class="co-section-label">Promo Code</div>
+      <div class="co-card promo-row">
+        <input id="promoInput" class="co-input" type="text" placeholder="Promo code" style="border:0;background:transparent;padding:4px 0;" />
+        <button id="promoApplyBtn" type="button" class="promo-apply">Apply</button>
+      </div>
+      <div id="promoMsg" class="muted" style="margin-top:6px;"></div>
+
+      <div class="co-section-label">Your Order</div>
+      <div class="co-card">
+        <div id="coOrderAccordionHead" class="order-accordion-head">
+          <span id="coOrderItemsCount">🛒 0 items</span>
+          <span id="coOrderChevron">⌄</span>
+        </div>
+        <div id="coOrderAccordionItems" class="order-accordion-items"></div>
+        <div id="coSummaryBreakdown" class="co-summary-list"></div>
+      </div>
+      <div id="coZoneLabel" class="co-zone">Zone: $2</div>
+    </div>
+
+    <div id="coStep2" style="display:none;">
+      <div class="co-section-label">Payment Method</div>
+      <div class="pay-option active" data-pay="KHQR Pay">
+        <div class="pay-icon">📱</div>
+        <div>
+          <div style="font-weight:800;font-size:14px;">KHQR Pay · Scan to pay</div>
+          <div class="muted">All banks supported (ABA, ACLEDA, Wing, ...)</div>
+        </div>
+      </div>
+      <div class="pay-option" data-pay="Cash on Delivery">
+        <div class="pay-icon">💵</div>
+        <div>
+          <div style="font-weight:800;font-size:14px;">Cash on Delivery (COD)</div>
+          <div class="muted">Pay USD or KHR when rider arrives</div>
+        </div>
+      </div>
+      <div class="co-section-label">Order Summary</div>
+      <div class="co-card">
+        <div id="coStep2Summary" class="co-summary-list" style="margin-top:0;"></div>
+      </div>
+    </div>
+
+    <div id="coStep3" style="display:none;">
+      <div class="co-section-label">Confirm & Send Order</div>
+      <div class="co-card" style="display:grid;gap:10px;">
+        <div id="coConfirmDetails" style="font-size:13px;line-height:1.65;white-space:pre-wrap;"></div>
+        <div id="khqrBox" class="info-box" style="background:#101018;border-color:rgba(129,140,248,0.35);margin:0;">
+          <div style="font-weight:700;font-size:13px;color:#a5b4fc;margin-bottom:4px;">KHQR Reference</div>
+          <div class="muted">Attach your KHQR payment screenshot inside @saharacambodiabot after sending this order.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="co-bottom-bar">
+      <button id="coPrimaryBtn" type="button" class="co-pay-btn">Continue to Payment</button>
+    </div>
+  </div>
+
+  <script>
+    const tg = window.Telegram?.WebApp;
+    tg?.ready?.();
+    tg?.expand?.();
+
+    function syncCheckoutViewport() {
+      const vh = window.visualViewport?.height || tg?.viewportStableHeight || window.innerHeight;
+      document.documentElement.style.setProperty("--co-vh", `${Math.round(vh)}px`);
+    }
+    syncCheckoutViewport();
+    window.visualViewport?.addEventListener("resize", syncCheckoutViewport);
+    tg?.onEvent?.("viewportChanged", syncCheckoutViewport);
+
+    const products = [
+      {
+        id: "shampoo",
+        name: "#សាប៊ូកក់សក់",
+        category: "Hair Care",
+        size: "500ml",
+        unitPrice: 6,
+        price: "តម្លៃ 6$ = 24000៛",
+        stock: "In Stock",
+        keywords: "សាប៊ូកក់សក់ កក់សក់ សាប៊ូ សាហារ៉ា shampoo hair care scalp dandruff 500ml 6$",
+        subtitle: "សាប៊ូកក់សក់ សាហារ៉ា • ជួយកាត់បន្ថយការជ្រុះសក់ បំបាត់អង្គែ ធ្វើឱ្យសក់ទន់រលោង ពិសេសត្រជាក់ស្បែកក្បាល 🌿❄️ទិញ១ដប = 6$ (+ដឹក 2$ = 8$), ទិញ ២ដប = 11$ ដឹកជញ្ជូនដោយឥតគិតថ្លៃ",
+        image: "./photo_2026-12-20_13-41-48.jpg"
+      },
+      {
+        id: "bodywash",
+        name: "សាប៊ូដុសខ្លួន",
+        category: "Body Care",
+        size: "650ml",
+        unitPrice: 6,
+        price: "តម្លៃ 6$ = 24000៛",
+        stock: "In Stock",
+        keywords: "សាប៊ូដុសខ្លួន ដុសខ្លួន សាប៊ូ សាហារ៉ា body wash shower gel gold collagen bacteria 500ml 650ml",
+        subtitle: "សាប៊ូដុសខ្លួន សាហារ៉ា • មាន gold collagen ជួយអោយស្បែកមានសំណើមភ្លឺរលោង និងសម្លាប់បាក់តេរីបាន99% 🚫🦠ទិញ១ដប = 6$ (+ដឹក 2$ = 8$), ទិញ ២ដប = 11$ ដឹកជញ្ជូនដោយឥតគិតថ្លៃ",
+        image: "./photo_2026-12-20_13-41-49.jpg"
+      }
+    ];
+
+    function readStorageJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch { return fallback; }
+    }
+
+    function escapeAttr(str = "") {
+      return String(str).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    }
+
+    const tgUser = tg?.initDataUnsafe?.user;
+    const defaultCustomerName = tgUser
+      ? [tgUser.first_name, tgUser.last_name].filter(Boolean).join(" ")
+      : "Telegram Customer";
+
+    let cart = [];
+    let recentIds = readStorageJSON("sahara_recent", ["shampoo", "bodywash"]);
+    let orders = readStorageJSON("sahara_orders", []);
+    let deliveryInfo = readStorageJSON("sahara_delivery_info", {
+      name: defaultCustomerName, phone: "", address: "", pin: "", lat: 11.576, lng: 104.899
+    });
+
+    let activeCategory = "All";
+    let activeProduct = null;
+    let activeQty = 1;
+    let coStep = 1;
+    let deliveryTiming = "Deliver Now";
+    let paymentMethod = "KHQR Pay";
+    let promoDiscount = 0;
+    let appliedPromoCode = "";
+    let leafletMap = null;
+    let pinMarker = null;
+
+    const presets = [
+      { label: "Toul Kork, Phnom Penh", lat: 11.576, lng: 104.899 },
+      { label: "Sen Sok, Phnom Penh", lat: 11.595, lng: 104.878 },
+      { label: "BKK1, Phnom Penh", lat: 11.554, lng: 104.928 },
+      { label: "Russian Market, Phnom Penh", lat: 11.541, lng: 104.913 },
+      { label: "Siem Reap", lat: 13.363, lng: 103.856 }
+    ];
+
+    const carouselEl = document.getElementById("carousel");
+    const dotsEl = document.getElementById("dots");
+    const recentEl = document.getElementById("recentShelf");
+    const gridEl = document.getElementById("grid");
+    const countEl = document.getElementById("catalogCount");
+    const badgeEl = document.getElementById("cartBadge");
+    const modalEl = document.getElementById("productModal");
+    const sheetEl = document.getElementById("cartSheet");
+    const checkoutScreenEl = document.getElementById("checkoutScreen");
+    const homeViewEl = document.getElementById("homeView");
+    const ordersPanelEl = document.getElementById("ordersPanel");
+    const mePanelEl = document.getElementById("mePanel");
+
+    function getTotalQtyFromCart() { return cart.reduce((sum, item) => sum + item.qty, 0); }
+    function getSubtotalForQty(totalQty, unitPrice = 6) {
+      if (totalQty <= 0) return 0;
+      return Math.max(0, totalQty * unitPrice - Math.floor(totalQty / 2));
+    }
+    function getDeliveryFee(totalQty) { return totalQty >= 2 ? 0 : (totalQty === 1 ? 2 : 0); }
     function getBundlePrice(product, qty) {
       if (!product?.unitPrice) return null;
-      const discount = Math.floor(qty / 2);
-      return Math.max(0, qty * product.unitPrice - discount);
+      return Math.max(0, qty * product.unitPrice - Math.floor(qty / 2));
     }
-
-    function formatMoney(amount) {
-      return `$${Number(amount).toFixed(2)}`;
-    }
-
+    function formatMoney(amount) { return `$${Number(amount).toFixed(2)}`; }
     function formatPriceForQty(product, qty) {
       const total = getBundlePrice(product, qty);
-      if (total === null) return product?.price || "សាកសួរ តម្លៃ";
-      return formatMoney(total);
+      return total === null ? (product?.price || "សាកសួរ តម្លៃ") : formatMoney(total);
     }
-
     function getCartPricing() {
       const totalQty = getTotalQtyFromCart();
       const subtotal = getSubtotalForQty(totalQty, 6);
       const delivery = getDeliveryFee(totalQty);
       const discount = Math.min(promoDiscount, subtotal);
-      const total = Math.max(0, subtotal + delivery - discount);
-      return { totalQty, subtotal, delivery, discount, total };
+      return { totalQty, subtotal, delivery, discount, total: Math.max(0, subtotal + delivery - discount) };
     }
-
     function updateModalOrderButton() {
       const btn = document.getElementById("mAddBtn");
       document.getElementById("qtyVal").textContent = activeQty;
-      if (!activeProduct) {
-        btn.textContent = "បញ្ជាទិញ";
-        return;
-      }
+      if (!activeProduct) { btn.textContent = "បញ្ជាទិញ"; return; }
       const total = getBundlePrice(activeProduct, activeQty);
       btn.textContent = total === null ? "បញ្ជាទិញ" : `បញ្ជាទិញ ${total}$`;
     }
-
     function setCategory(cat) {
       activeCategory = cat;
-      document.querySelectorAll("#catBar [data-cat]").forEach(b => {
-        b.classList.toggle("active", b.dataset.cat === cat);
-      });
+      document.querySelectorAll("#catBar [data-cat]").forEach(b => b.classList.toggle("active", b.dataset.cat === cat));
       renderGrid();
     }
-
     function recordRecent(id) {
       recentIds = [id, ...recentIds.filter(x => x !== id)].slice(0, 6);
       localStorage.setItem("sahara_recent", JSON.stringify(recentIds));
       renderRecent();
     }
-
-    function updateBadge() {
-      badgeEl.textContent = getTotalQtyFromCart();
-    }
+    function updateBadge() { badgeEl.textContent = getTotalQtyFromCart(); }
 
     function renderCarousel() {
       carouselEl.innerHTML = products.map(p => `
@@ -84,35 +731,22 @@
     }
 
     function normalizeSearch(str = "") {
-      return str
-        .toLowerCase()
-        .replace(/[\u200B-\u200D\uFEFF#]/g, " ")
-        .replace(/[^\p{L}\p{N}\s$៛.]/gu, " ")
-        .replace(/\s+/g, " ")
-        .trim();
+      return str.toLowerCase().replace(/[\u200B-\u200D\uFEFF#]/g, " ").replace(/[^\p{L}\p{N}\s$៛.]/gu, " ").replace(/\s+/g, " ").trim();
     }
 
     function renderGrid() {
       const rawQ = document.getElementById("searchInput").value;
       const q = normalizeSearch(rawQ);
       const terms = q ? q.split(" ") : [];
-
       const filtered = products.filter(p => {
-        const matchCat = activeCategory === "All" || p.category === activeCategory;
-        if (!matchCat) return false;
+        if (activeCategory !== "All" && p.category !== activeCategory) return false;
         if (!terms.length) return true;
-        const haystack = normalizeSearch(
-          `${p.name} ${p.category} ${p.size} ${p.price} ${p.subtitle} ${p.keywords || ""}`
-        );
+        const haystack = normalizeSearch(`${p.name} ${p.category} ${p.size} ${p.price} ${p.subtitle} ${p.keywords || ""}`);
         return terms.every(t => haystack.includes(t));
       });
-
       countEl.textContent = q
         ? `${filtered.length} result(s) for "${rawQ.trim()}"`
-        : activeCategory === "All"
-          ? `${filtered.length} products`
-          : `${filtered.length} products • ${activeCategory}`;
-
+        : activeCategory === "All" ? `${filtered.length} products` : `${filtered.length} products • ${activeCategory}`;
       gridEl.innerHTML = filtered.length
         ? filtered.map(p => `
             <div class="card">
@@ -125,9 +759,7 @@
               </div>
             </div>
           `).join("")
-        : `<div class="muted" style="grid-column:1/-1;padding:16px;text-align:center;">
-             រកមិនឃើញផលិតផល "${rawQ.trim()}" ទេ។
-           </div>`;
+        : `<div class="muted" style="grid-column:1/-1;padding:16px;text-align:center;">រកមិនឃើញផលិតផល "${rawQ.trim()}" ទេ។</div>`;
     }
 
     document.getElementById("searchInput").addEventListener("input", () => {
@@ -160,73 +792,48 @@
       modalEl.classList.remove("open");
       modalEl.setAttribute("aria-hidden", "true");
     });
-
-    document.getElementById("qtyMinus").addEventListener("click", () => {
-      if (activeQty > 1) {
-        activeQty -= 1;
-        updateModalOrderButton();
-      }
-    });
-
-    document.getElementById("qtyPlus").addEventListener("click", () => {
-      activeQty += 1;
-      updateModalOrderButton();
-    });
-
+    document.getElementById("qtyMinus").addEventListener("click", () => { if (activeQty > 1) { activeQty -= 1; updateModalOrderButton(); } });
+    document.getElementById("qtyPlus").addEventListener("click", () => { activeQty += 1; updateModalOrderButton(); });
     document.getElementById("mAddBtn").addEventListener("click", () => {
       if (!activeProduct) return;
       const existing = cart.find(c => c.id === activeProduct.id);
-      if (existing) {
-        existing.qty += activeQty;
-      } else {
-        cart.push({ ...activeProduct, qty: activeQty });
-      }
+      if (existing) existing.qty += activeQty;
+      else cart.push({ ...activeProduct, qty: activeQty });
       updateBadge();
       modalEl.classList.remove("open");
       modalEl.setAttribute("aria-hidden", "true");
       openCartSheet();
     });
-
     document.getElementById("mShare").addEventListener("click", () => {
-      const shareUrl = encodeURIComponent("https://t.me/saharacambodiabot");
-      const text = encodeURIComponent(`${activeProduct?.name || "Sahara Cambodia"} - ${activeProduct?.price || ""}`);
-      const url = `https://t.me/share/url?url=${shareUrl}&text=${text}`;
+      const url = `https://t.me/share/url?url=${encodeURIComponent("https://t.me/saharacambodiabot")}&text=${encodeURIComponent(`${activeProduct?.name || "Sahara Cambodia"} - ${activeProduct?.price || ""}`)}`;
       tg?.openTelegramLink ? tg.openTelegramLink(url) : window.open(url, "_blank");
     });
 
     function renderCartSheet() {
       const box = document.getElementById("cartItems");
       const summaryBox = document.getElementById("cartSummary");
-      const countLabel = document.getElementById("cartCountLabel");
       const { totalQty, subtotal, delivery, total } = getCartPricing();
-      countLabel.textContent = `${totalQty} items`;
-
+      document.getElementById("cartCountLabel").textContent = `${totalQty} items`;
       if (!cart.length) {
         box.innerHTML = `<div class="muted" style="padding:14px 0;">កន្ត្រកទំនិញទទេ។ Tap បញ្ជាទិញ on any product to add items.</div>`;
         summaryBox.innerHTML = "";
         return;
       }
-
-      box.innerHTML = cart.map(item => {
-        const lineText = formatPriceForQty(item, item.qty);
-        const minusIcon = item.qty <= 1 ? "🗑" : "−";
-        return `
-          <div class="cart-item-card">
-            <img class="cart-thumb" src="${item.image}" alt="${escapeAttr(item.name)}" onerror="this.style.display='none'">
-            <div class="cart-meta">
-              <div class="cart-name">${item.name}</div>
-              <div class="cart-sub">${item.size} • ${item.category}</div>
-            </div>
-            <div class="cart-controls">
-              <button type="button" class="cart-icon-btn" onclick="changeCartQty('${item.id}', -1)">${minusIcon}</button>
-              <span class="cart-qty-num">${item.qty}</span>
-              <button type="button" class="cart-icon-btn plus" onclick="changeCartQty('${item.id}', 1)">+</button>
-            </div>
-            <div class="cart-line-price">${lineText}</div>
+      box.innerHTML = cart.map(item => `
+        <div class="cart-item-card">
+          <img class="cart-thumb" src="${item.image}" alt="${escapeAttr(item.name)}" onerror="this.style.display='none'">
+          <div class="cart-meta">
+            <div class="cart-name">${item.name}</div>
+            <div class="cart-sub">${item.size} • ${item.category}</div>
           </div>
-        `;
-      }).join("");
-
+          <div class="cart-controls">
+            <button type="button" class="cart-icon-btn" onclick="changeCartQty('${item.id}', -1)">${item.qty <= 1 ? "🗑" : "−"}</button>
+            <span class="cart-qty-num">${item.qty}</span>
+            <button type="button" class="cart-icon-btn plus" onclick="changeCartQty('${item.id}', 1)">+</button>
+          </div>
+          <div class="cart-line-price">${formatPriceForQty(item, item.qty)}</div>
+        </div>
+      `).join("");
       summaryBox.innerHTML = `
         <div class="summary-row"><span>Subtotal</span><span>${formatMoney(subtotal)}</span></div>
         <div class="summary-row"><span>Delivery (ដឹកជញ្ជូន)</span><span>${delivery === 0 ? "Free ($0.00)" : formatMoney(delivery)}</span></div>
@@ -242,40 +849,20 @@
       updateBadge();
       renderCartSheet();
     };
-
-    function openCartSheet() {
-      renderCartSheet();
-      sheetEl.classList.add("open");
-      sheetEl.setAttribute("aria-hidden", "false");
-    }
-
-    function closeCartSheet() {
-      sheetEl.classList.remove("open");
-      sheetEl.setAttribute("aria-hidden", "true");
-    }
-
+    function openCartSheet() { renderCartSheet(); sheetEl.classList.add("open"); sheetEl.setAttribute("aria-hidden", "false"); }
+    function closeCartSheet() { sheetEl.classList.remove("open"); sheetEl.setAttribute("aria-hidden", "true"); }
     document.getElementById("cartBtn").addEventListener("click", openCartSheet);
     document.getElementById("closeSheet").addEventListener("click", closeCartSheet);
     document.getElementById("viewFullCartBtn").addEventListener("click", closeCartSheet);
-    sheetEl.addEventListener("click", (e) => {
-      if (e.target === sheetEl) closeCartSheet();
-    });
+    sheetEl.addEventListener("click", (e) => { if (e.target === sheetEl) closeCartSheet(); });
 
-    // --- Checkout Flow ---
     function initPinMap() {
-      if (!window.L || leafletMap) {
-        setTimeout(() => leafletMap?.invalidateSize(), 150);
-        return;
-      }
+      if (!window.L || leafletMap) { setTimeout(() => leafletMap?.invalidateSize(), 150); return; }
       const lat = deliveryInfo.lat || 11.576;
       const lng = deliveryInfo.lng || 104.899;
       leafletMap = L.map("pinMap", { zoomControl: false }).setView([lat, lng], 14);
-      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        maxZoom: 19,
-        attribution: ""
-      }).addTo(leafletMap);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "" }).addTo(leafletMap);
       pinMarker = L.marker([lat, lng], { draggable: true }).addTo(leafletMap);
-
       const updatePin = (newLat, newLng) => {
         deliveryInfo.lat = newLat;
         deliveryInfo.lng = newLng;
@@ -284,12 +871,8 @@
         document.getElementById("coPinStatus").textContent = "Pinned ✓";
         localStorage.setItem("sahara_delivery_info", JSON.stringify(deliveryInfo));
       };
-
       leafletMap.on("click", (e) => updatePin(e.latlng.lat, e.latlng.lng));
-      pinMarker.on("dragend", () => {
-        const pos = pinMarker.getLatLng();
-        updatePin(pos.lat, pos.lng);
-      });
+      pinMarker.on("dragend", () => { const pos = pinMarker.getLatLng(); updatePin(pos.lat, pos.lng); });
       setTimeout(() => leafletMap.invalidateSize(), 200);
     }
 
@@ -299,15 +882,14 @@
       document.getElementById("coOrderAccordionItems").innerHTML = cart.map(c =>
         `<div class="co-summary-row"><span>${c.name} x${c.qty}</span><span>${formatPriceForQty(c, c.qty)}</span></div>`
       ).join("");
-
-      const breakdownHTML = `
+      const html = `
         <div class="co-summary-row"><span>Subtotal</span><span>${formatMoney(subtotal)}</span></div>
         <div class="co-summary-row"><span>Delivery</span><span>${delivery === 0 ? "Free ($0.00)" : formatMoney(delivery)}</span></div>
         ${discount > 0 ? `<div class="co-summary-row"><span>Promo (${appliedPromoCode})</span><span>-${formatMoney(discount)}</span></div>` : ""}
         <div class="co-summary-row total"><span>Total</span><span>${formatMoney(total)}</span></div>
       `;
-      document.getElementById("coSummaryBreakdown").innerHTML = breakdownHTML;
-      document.getElementById("coStep2Summary").innerHTML = breakdownHTML;
+      document.getElementById("coSummaryBreakdown").innerHTML = html;
+      document.getElementById("coStep2Summary").innerHTML = html;
       document.getElementById("coZoneLabel").textContent = delivery === 0 ? "Free Delivery (2+ bottles)" : "Zone: $2 (1 bottle)";
     }
 
@@ -316,33 +898,23 @@
       document.getElementById("coStep1").style.display = step === 1 ? "block" : "none";
       document.getElementById("coStep2").style.display = step === 2 ? "block" : "none";
       document.getElementById("coStep3").style.display = step === 3 ? "block" : "none";
-
       document.querySelectorAll("[data-step-indicator]").forEach(el => {
         const n = Number(el.dataset.stepIndicator);
         el.classList.toggle("active", n === step);
         el.classList.toggle("done", n < step);
       });
-
       const primaryBtn = document.getElementById("coPrimaryBtn");
-      if (step === 1) {
-        primaryBtn.textContent = "Continue to Payment";
-        setTimeout(initPinMap, 80);
-      } else if (step === 2) {
-        primaryBtn.textContent = "Review & Confirm Order";
-      } else {
+      if (step === 1) { primaryBtn.textContent = "Continue to Payment"; setTimeout(initPinMap, 80); }
+      else if (step === 2) { primaryBtn.textContent = "Review & Confirm Order"; }
+      else {
         const { total } = getCartPricing();
         primaryBtn.textContent = `Send Order (${formatMoney(total)})`;
         const timingText = deliveryTiming === "Schedule for Later"
-          ? `${deliveryTiming} (${document.getElementById("scheduleTimeInput").value.trim() || "TBD"})`
-          : "Deliver Now";
+          ? `${deliveryTiming} (${document.getElementById("scheduleTimeInput").value.trim() || "TBD"})` : "Deliver Now";
         const pinLink = deliveryInfo.pin ? `\nMap Pin: https://maps.google.com/?q=${deliveryInfo.lat},${deliveryInfo.lng}` : "";
         document.getElementById("coConfirmDetails").textContent = [
-          `Name: ${deliveryInfo.name}`,
-          `Phone: ${deliveryInfo.phone}`,
-          `Address: ${deliveryInfo.address}`,
-          `Timing: ${timingText}`,
-          `Payment: ${paymentMethod}`,
-          `Total: ${formatMoney(total)}`
+          `Name: ${deliveryInfo.name}`, `Phone: ${deliveryInfo.phone}`, `Address: ${deliveryInfo.address}`,
+          `Timing: ${timingText}`, `Payment: ${paymentMethod}`, `Total: ${formatMoney(total)}`
         ].join("\n") + pinLink;
         document.getElementById("khqrBox").style.display = paymentMethod === "KHQR Pay" ? "block" : "none";
       }
@@ -360,36 +932,26 @@
       checkoutScreenEl.setAttribute("aria-hidden", "false");
       setCheckoutStep(1);
     });
-
     document.getElementById("coBackBtn").addEventListener("click", () => {
-      if (coStep > 1) {
-        setCheckoutStep(coStep - 1);
-      } else {
-        checkoutScreenEl.classList.remove("open");
-        checkoutScreenEl.setAttribute("aria-hidden", "true");
-      }
+      if (coStep > 1) setCheckoutStep(coStep - 1);
+      else { checkoutScreenEl.classList.remove("open"); checkoutScreenEl.setAttribute("aria-hidden", "true"); }
     });
-
     document.getElementById("coOrderAccordionHead").addEventListener("click", () => {
-      const itemsEl = document.getElementById("coOrderAccordionItems");
-      const open = itemsEl.classList.toggle("open");
+      const open = document.getElementById("coOrderAccordionItems").classList.toggle("open");
       document.getElementById("coOrderChevron").textContent = open ? "⌃" : "⌄";
     });
-
     document.getElementById("deliverNowBtn").addEventListener("click", () => {
       deliveryTiming = "Deliver Now";
       document.getElementById("deliverNowBtn").classList.add("active");
       document.getElementById("scheduleBtn").classList.remove("active");
       document.getElementById("scheduleWrap").style.display = "none";
     });
-
     document.getElementById("scheduleBtn").addEventListener("click", () => {
       deliveryTiming = "Schedule for Later";
       document.getElementById("scheduleBtn").classList.add("active");
       document.getElementById("deliverNowBtn").classList.remove("active");
       document.getElementById("scheduleWrap").style.display = "block";
     });
-
     document.querySelectorAll(".pay-option").forEach(opt => {
       opt.addEventListener("click", () => {
         document.querySelectorAll(".pay-option").forEach(o => o.classList.remove("active"));
@@ -397,68 +959,45 @@
         paymentMethod = opt.dataset.pay;
       });
     });
-
     document.getElementById("coPinSearchInput").addEventListener("change", (e) => {
       const match = presets.find(p => p.label.toLowerCase() === e.target.value.trim().toLowerCase());
       if (match && leafletMap && pinMarker) {
-        deliveryInfo.lat = match.lat;
-        deliveryInfo.lng = match.lng;
+        deliveryInfo.lat = match.lat; deliveryInfo.lng = match.lng;
         deliveryInfo.pin = `${match.lat.toFixed(5)}, ${match.lng.toFixed(5)}`;
         leafletMap.setView([match.lat, match.lng], 14);
         pinMarker.setLatLng([match.lat, match.lng]);
         document.getElementById("coPinStatus").textContent = "Pinned ✓";
       }
     });
-
     document.getElementById("locateMeBtn").addEventListener("click", () => {
       if (!navigator.geolocation) return;
       document.getElementById("coPinStatus").textContent = "Locating...";
       navigator.geolocation.getCurrentPosition((pos) => {
         const { latitude, longitude } = pos.coords;
-        deliveryInfo.lat = latitude;
-        deliveryInfo.lng = longitude;
+        deliveryInfo.lat = latitude; deliveryInfo.lng = longitude;
         deliveryInfo.pin = `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
         leafletMap?.setView([latitude, longitude], 15);
         pinMarker?.setLatLng([latitude, longitude]);
         document.getElementById("coPinStatus").textContent = "Pinned ✓";
-      }, () => {
-        document.getElementById("coPinStatus").textContent = "GPS unavailable";
-      });
+      }, () => { document.getElementById("coPinStatus").textContent = "GPS unavailable"; });
     });
-
     document.getElementById("promoApplyBtn").addEventListener("click", () => {
       const code = document.getElementById("promoInput").value.trim().toUpperCase();
       const msg = document.getElementById("promoMsg");
-      if (code === "SAHARA1") {
-        promoDiscount = 1;
-        appliedPromoCode = code;
-        msg.textContent = "Promo applied: -$1.00";
-      } else if (!code) {
-        promoDiscount = 0;
-        appliedPromoCode = "";
-        msg.textContent = "";
-      } else {
-        promoDiscount = 0;
-        appliedPromoCode = "";
-        msg.textContent = "Invalid promo code.";
-      }
+      if (code === "SAHARA1") { promoDiscount = 1; appliedPromoCode = code; msg.textContent = "Promo applied: -$1.00"; }
+      else if (!code) { promoDiscount = 0; appliedPromoCode = ""; msg.textContent = ""; }
+      else { promoDiscount = 0; appliedPromoCode = ""; msg.textContent = "Invalid promo code."; }
       renderCheckoutSummaries();
     });
-
     document.getElementById("coPrimaryBtn").addEventListener("click", () => {
       if (coStep === 1) {
         const name = document.getElementById("coNameInput").value.trim();
         const phone = document.getElementById("coPhoneInput").value.trim();
         const address = document.getElementById("coAddressInput").value.trim();
         const err = document.getElementById("coDeliveryError");
-        if (!name || !phone || !address) {
-          err.textContent = "Please fill in Name, Phone Number, and Address.";
-          return;
-        }
+        if (!name || !phone || !address) { err.textContent = "Please fill in Name, Phone Number, and Address."; return; }
         err.textContent = "";
-        deliveryInfo.name = name;
-        deliveryInfo.phone = phone;
-        deliveryInfo.address = address;
+        deliveryInfo.name = name; deliveryInfo.phone = phone; deliveryInfo.address = address;
         localStorage.setItem("sahara_delivery_info", JSON.stringify(deliveryInfo));
         setCheckoutStep(2);
       } else if (coStep === 2) {
@@ -469,29 +1008,19 @@
         const note = document.getElementById("coNoteInput").value.trim();
         const pinLine = deliveryInfo.pin ? `\nPin: https://maps.google.com/?q=${deliveryInfo.lat},${deliveryInfo.lng}` : "";
         const fullSummary = [
-          itemsText,
-          `Subtotal: ${formatMoney(subtotal)}`,
+          itemsText, `Subtotal: ${formatMoney(subtotal)}`,
           `Delivery: ${delivery === 0 ? "Free" : formatMoney(delivery)}`,
           discount > 0 ? `Promo (${appliedPromoCode}): -${formatMoney(discount)}` : null,
-          `Total: ${formatMoney(total)}`,
-          `Name: ${deliveryInfo.name}`,
-          `Phone: ${deliveryInfo.phone}`,
-          `Address: ${deliveryInfo.address}`,
-          `Payment: ${paymentMethod}`,
-          `Timing: ${deliveryTiming}`,
+          `Total: ${formatMoney(total)}`, `Name: ${deliveryInfo.name}`, `Phone: ${deliveryInfo.phone}`,
+          `Address: ${deliveryInfo.address}`, `Payment: ${paymentMethod}`, `Timing: ${deliveryTiming}`,
           note ? `Note: ${note}` : null
         ].filter(Boolean).join("\n") + pinLine;
-
         orders.unshift({ date: new Date().toLocaleString(), summary: fullSummary });
         orders = orders.slice(0, 15);
         localStorage.setItem("sahara_orders", JSON.stringify(orders));
         renderOrders();
-
         const url = `https://t.me/saharacambodiabot?text=${encodeURIComponent("បញ្ជាទិញ Sahara:\n" + fullSummary)}`;
-        cart = [];
-        promoDiscount = 0;
-        appliedPromoCode = "";
-        updateBadge();
+        cart = []; promoDiscount = 0; appliedPromoCode = ""; updateBadge();
         checkoutScreenEl.classList.remove("open");
         tg?.openTelegramLink ? tg.openTelegramLink(url) : window.open(url, "_blank");
       }
@@ -499,10 +1028,7 @@
 
     function renderOrders() {
       const el = document.getElementById("ordersList");
-      if (!orders.length) {
-        el.innerHTML = "No orders submitted yet.";
-        return;
-      }
+      if (!orders.length) { el.innerHTML = "No orders submitted yet."; return; }
       el.innerHTML = orders.map(o => `
         <div style="padding:10px 0;border-bottom:1px solid var(--border);color:var(--text);font-size:13px;">
           <div class="muted" style="margin-bottom:4px;">${o.date}</div>
@@ -510,53 +1036,28 @@
         </div>
       `).join("");
     }
-
-    function renderMe() {
-      document.getElementById("meUser").textContent = defaultCustomerName;
-    }
+    function renderMe() { document.getElementById("meUser").textContent = defaultCustomerName; }
 
     document.getElementById("clearRecent").addEventListener("click", () => {
-      recentIds = [];
-      localStorage.removeItem("sahara_recent");
-      renderRecent();
+      recentIds = []; localStorage.removeItem("sahara_recent"); renderRecent();
     });
-
     document.querySelectorAll(".view-toggle button").forEach(btn => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".view-toggle button").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        gridEl.className = `grid cols-${btn.dataset.cols}`;
+        btn.classList.add("active"); gridEl.className = `grid cols-${btn.dataset.cols}`;
       });
     });
-
-    document.querySelectorAll("#catBar [data-cat]").forEach(btn => {
-      btn.addEventListener("click", () => setCategory(btn.dataset.cat));
-    });
-
+    document.querySelectorAll("#catBar [data-cat]").forEach(btn => btn.addEventListener("click", () => setCategory(btn.dataset.cat)));
     document.querySelectorAll(".nav-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".nav-btn").forEach(b => b.classList.remove("active"));
         btn.classList.add("active");
         const tab = btn.dataset.tab;
-        ordersPanelEl.classList.remove("active");
-        mePanelEl.classList.remove("active");
-        homeViewEl.style.display = "block";
-
-        if (tab === "categ") {
-          setCategory("All");
-          document.getElementById("catBar")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-        } else if (tab === "home") {
-          setCategory("All");
-          renderGrid();
-        } else if (tab === "orders") {
-          homeViewEl.style.display = "none";
-          ordersPanelEl.classList.add("active");
-          renderOrders();
-        } else if (tab === "me") {
-          homeViewEl.style.display = "none";
-          mePanelEl.classList.add("active");
-          renderMe();
-        }
+        ordersPanelEl.classList.remove("active"); mePanelEl.classList.remove("active"); homeViewEl.style.display = "block";
+        if (tab === "categ") { setCategory("All"); document.getElementById("catBar")?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }
+        else if (tab === "home") { setCategory("All"); renderGrid(); }
+        else if (tab === "orders") { homeViewEl.style.display = "none"; ordersPanelEl.classList.add("active"); renderOrders(); }
+        else if (tab === "me") { homeViewEl.style.display = "none"; mePanelEl.classList.add("active"); renderMe(); }
       });
     });
 

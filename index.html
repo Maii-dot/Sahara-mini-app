@@ -346,6 +346,10 @@
       width: 100%; border: 0; border-radius: 12px; padding: 13px;
       background: var(--accent); color: #06131a; font-weight: 800; cursor: pointer;
     }
+    .status-pill {
+      display: inline-block; padding: 3px 9px; border-radius: 999px;
+      font-size: 11px; font-weight: 700; background: rgba(56,189,248,0.16); color: #7dd3fc;
+    }
   </style>
 </head>
 <body>
@@ -383,7 +387,10 @@
   </div>
 
   <div id="ordersPanel" class="panel">
-    <div class="section-title" style="margin-bottom:8px;">Orders • ប្រវត្តិបញ្ជាទិញ</div>
+    <div class="section-head" style="margin-top:0;">
+      <span class="section-title">Orders • ប្រវត្តិបញ្ជាទិញ</span>
+      <button type="button" class="promo-apply" onclick="refreshAllOrderStatuses()">Refresh Status</button>
+    </div>
     <div id="ordersList" class="muted">No orders submitted yet.</div>
   </div>
 
@@ -644,7 +651,7 @@
       <button id="copyDoneBtn" type="button" class="btn-ghost" style="width:100%;margin-bottom:8px;" onclick="copyOrderSummary(document.getElementById('orderDoneSummary').textContent, 'copyDoneBtn')">
         Copy Order Summary
       </button>
-      <button id="orderDoneTelegramBtn" type="button" class="done-btn">បន្តផ្ញើវិក្កយបត្រទៅ Telegram</button>
+      <button id="orderDoneTelegramBtn" type="button" class="done-btn">បើក @SaharaCambodiabot (ចុច /start បើមិនទាន់ឃើញ)</button>
     </div>
   </div>
 
@@ -653,7 +660,8 @@
     tg?.ready?.();
     tg?.expand?.();
 
-    const WORKER_ORDER_URL = "https://saharabot.rossophanmaimey.workers.dev/order";
+    const WORKER_BASE_URL = "https://saharabot.rossophanmaimey.workers.dev";
+    const WORKER_ORDER_URL = `${WORKER_BASE_URL}/order`;
     const BOT_USERNAME = "SaharaCambodiabot";
 
     function syncCheckoutViewport() {
@@ -899,7 +907,7 @@
       openCartSheet();
     });
     document.getElementById("mShare").addEventListener("click", () => {
-      const url = `https://t.me/share/url?url=${encodeURIComponent("https://t.me/saharacambodiabot")}&text=${encodeURIComponent(`${activeProduct?.name || "Sahara Cambodia"} - ${activeProduct?.price || ""}`)}`;
+      const url = `https://t.me/share/url?url=${encodeURIComponent(`https://t.me/${BOT_USERNAME}`)}&text=${encodeURIComponent(`${activeProduct?.name || "Sahara Cambodia"} - ${activeProduct?.price || ""}`)}`;
       tg?.openTelegramLink ? tg.openTelegramLink(url) : window.open(url, "_blank");
     });
 
@@ -950,10 +958,21 @@
     document.getElementById("viewFullCartBtn").addEventListener("click", closeCartSheet);
     sheetEl.addEventListener("click", (e) => { if (e.target === sheetEl) closeCartSheet(); });
 
+    function populateDeliveryInputs() {
+      document.getElementById("coNameInput").value = deliveryInfo.name || "";
+      document.getElementById("coPhoneInput").value = deliveryInfo.phone || "";
+      document.getElementById("coAddressInput").value = deliveryInfo.address || "";
+      document.getElementById("coPinStatus").textContent = deliveryInfo.pin ? "Pinned ✓" : "Tap map to pin";
+    }
+
     function initPinMap() {
-      if (!window.L || leafletMap) { setTimeout(() => leafletMap?.invalidateSize(), 150); return; }
+      if (!window.L) return;
       const lat = deliveryInfo.lat || 11.576;
       const lng = deliveryInfo.lng || 104.899;
+      if (leafletMap) {
+        setTimeout(() => leafletMap.invalidateSize(), 150);
+        return;
+      }
       leafletMap = L.map("pinMap", { zoomControl: false }).setView([lat, lng], 14);
       L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "" }).addTo(leafletMap);
       pinMarker = L.marker([lat, lng], { draggable: true }).addTo(leafletMap);
@@ -969,6 +988,97 @@
       pinMarker.on("dragend", () => { const pos = pinMarker.getLatLng(); updatePin(pos.lat, pos.lng); });
       setTimeout(() => leafletMap.invalidateSize(), 200);
     }
+
+    document.getElementById("coPinSearchInput").addEventListener("change", (e) => {
+      const val = e.target.value.trim().toLowerCase();
+      const found = presets.find(p => p.label.toLowerCase().includes(val));
+      if (found && leafletMap && pinMarker) {
+        leafletMap.setView([found.lat, found.lng], 14);
+        pinMarker.setLatLng([found.lat, found.lng]);
+        deliveryInfo.lat = found.lat;
+        deliveryInfo.lng = found.lng;
+        deliveryInfo.pin = `${found.lat.toFixed(5)}, ${found.lng.toFixed(5)}`;
+        document.getElementById("coPinStatus").textContent = "Pinned ✓";
+        localStorage.setItem("sahara_delivery_info", JSON.stringify(deliveryInfo));
+      }
+    });
+
+    document.getElementById("locateMeBtn").addEventListener("click", () => {
+      if (!navigator.geolocation) return;
+      navigator.geolocation.getCurrentPosition((pos) => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        if (leafletMap && pinMarker) {
+          leafletMap.setView([lat, lng], 15);
+          pinMarker.setLatLng([lat, lng]);
+        }
+        deliveryInfo.lat = lat;
+        deliveryInfo.lng = lng;
+        deliveryInfo.pin = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+        document.getElementById("coPinStatus").textContent = "Pinned ✓";
+        localStorage.setItem("sahara_delivery_info", JSON.stringify(deliveryInfo));
+      });
+    });
+
+    document.getElementById("deliverNowBtn").addEventListener("click", () => {
+      deliveryTiming = "Deliver Now";
+      document.getElementById("deliverNowBtn").classList.add("active");
+      document.getElementById("scheduleBtn").classList.remove("active");
+      document.getElementById("scheduleWrap").style.display = "none";
+    });
+
+    document.getElementById("scheduleBtn").addEventListener("click", () => {
+      deliveryTiming = "Schedule for Later";
+      document.getElementById("scheduleBtn").classList.add("active");
+      document.getElementById("deliverNowBtn").classList.remove("active");
+      document.getElementById("scheduleWrap").style.display = "block";
+    });
+
+    document.getElementById("promoApplyBtn").addEventListener("click", () => {
+      const code = document.getElementById("promoInput").value.trim().toUpperCase();
+      const msg = document.getElementById("promoMsg");
+      if (code === "SAHARA1") {
+        promoDiscount = 1;
+        appliedPromoCode = code;
+        msg.style.color = "#4ade80";
+        msg.textContent = "Applied SAHARA1 (-$1.00)";
+      } else {
+        promoDiscount = 0;
+        appliedPromoCode = "";
+        msg.style.color = "#f87171";
+        msg.textContent = "Invalid promo code.";
+      }
+      renderCheckoutSummaries();
+    });
+
+    document.getElementById("coOrderAccordionHead").addEventListener("click", () => {
+      document.getElementById("coOrderAccordionItems").classList.toggle("open");
+    });
+
+    document.querySelectorAll(".pay-option").forEach(opt => {
+      opt.addEventListener("click", () => {
+        document.querySelectorAll(".pay-option").forEach(x => x.classList.remove("active"));
+        opt.classList.add("active");
+        paymentMethod = opt.dataset.pay;
+      });
+    });
+
+    document.getElementById("checkoutBtn").addEventListener("click", () => {
+      if (!cart.length) return;
+      closeCartSheet();
+      populateDeliveryInputs();
+      checkoutScreenEl.classList.add("open");
+      checkoutScreenEl.setAttribute("aria-hidden", "false");
+      setCheckoutStep(1);
+    });
+
+    document.getElementById("coBackBtn").addEventListener("click", () => {
+      if (coStep > 1) setCheckoutStep(coStep - 1);
+      else {
+        checkoutScreenEl.classList.remove("open");
+        checkoutScreenEl.setAttribute("aria-hidden", "true");
+      }
+    });
 
     function renderCheckoutSummaries() {
       const { totalQty, subtotal, delivery, discount, total } = getCartPricing();
@@ -1112,19 +1222,12 @@
       statusEl.textContent = "No receipt attached yet.";
     };
 
-    function returnToBotChat(orderId) {
+    function openBotChat(orderId) {
       const deepLink = orderId
         ? `https://t.me/${BOT_USERNAME}?start=order_${encodeURIComponent(orderId)}`
         : `https://t.me/${BOT_USERNAME}`;
-      setTimeout(() => {
-        if (typeof tg?.close === "function") {
-          tg.close();
-        } else if (tg?.openTelegramLink) {
-          tg.openTelegramLink(deepLink);
-        } else {
-          window.location.href = deepLink;
-        }
-      }, 350);
+      if (tg?.openTelegramLink) tg.openTelegramLink(deepLink);
+      else window.open(deepLink, "_blank");
     }
 
     document.getElementById("coPrimaryBtn").addEventListener("click", () => {
@@ -1158,7 +1261,7 @@
           note ? `Note: ${note}` : null
         ].filter(Boolean).join("\n") + pinLine + proofLine;
 
-        orders.unshift({ date: new Date().toLocaleString(), summary: fullSummary });
+        orders.unshift({ id: orderId, stage: "received", date: new Date().toLocaleString(), summary: fullSummary });
         orders = orders.slice(0, 15);
         localStorage.setItem("sahara_orders", JSON.stringify(orders));
         renderOrders();
@@ -1169,7 +1272,7 @@
 
         const statusEl = document.getElementById("doneSendStatus");
         statusEl.style.color = "var(--muted)";
-        statusEl.textContent = "កំពុងផ្ញើវិក្កយបត្រ និងរូបភាពទៅក្រុម Telegram...";
+        statusEl.textContent = "កំពុងផ្ញើវិក្កយបត្រទៅក្រុម Telegram និងផ្ញើ Alert ទៅ @SaharaCambodiabot...";
 
         fetch(WORKER_ORDER_URL, {
           method: "POST",
@@ -1187,17 +1290,21 @@
           .then(async (res) => {
             const data = await res.json().catch(() => ({}));
             if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+
+            const dmStatus = data.customerDmSent
+              ? "Alert បានផ្ញើចូល @SaharaCambodiabot រួចរាល់។"
+              : "សូមចុចប៊ូតុងខាងក្រោមដើម្បីបើក @SaharaCambodiabot រួចចុច /start ដើម្បីទទួល alert ផ្ទាល់។";
+
             statusEl.style.color = "#4ade80";
             statusEl.textContent = receiptDataUrl
               ? (data.photoSent
-                  ? "បានផ្ញើអត្ថបទ និងរូបភាពវិក្កយបត្រទៅក្រុម Telegram រួចរាល់។ កំពុងត្រឡប់ទៅ Bot..."
-                  : "បានផ្ញើអត្ថបទរួចរាល់ ប៉ុន្តែរូបភាពមិនបានផ្ញើ — កំពុងត្រឡប់ទៅ Bot...")
-              : "បានផ្ញើវិក្កយបត្រទៅក្រុម Telegram រួចរាល់។ កំពុងត្រឡប់ទៅ Bot...";
-            returnToBotChat(orderId);
+                  ? `បានផ្ញើអត្ថបទ និងរូបភាពវិក្កយបត្រទៅក្រុមរួចរាល់។ ${dmStatus}`
+                  : `បានផ្ញើអត្ថបទរួចរាល់ (រូបភាពមិនបានផ្ញើ)។ ${dmStatus}`)
+              : `បានផ្ញើវិក្កយបត្រទៅក្រុមរួចរាល់។ ${dmStatus}`;
           })
           .catch(() => {
             statusEl.style.color = "#fca5a5";
-            statusEl.textContent = "ផ្ញើស្វ័យប្រវត្តិមិនបានសម្រេច — សូមចុច Copy ឬបន្តទៅ Telegram ខាងក្រោម។";
+            statusEl.textContent = "ផ្ញើស្វ័យប្រវត្តិមិនបានសម្រេច — សូមចុច Copy ឬបើក @SaharaCambodiabot ខាងក្រោម។";
           });
 
         pendingTelegramUrl = `https://t.me/${BOT_USERNAME}?start=order_${encodeURIComponent(orderId)}`;
@@ -1229,12 +1336,7 @@
     document.getElementById("orderDoneTelegramBtn").addEventListener("click", () => {
       orderDoneModalEl.classList.remove("open");
       orderDoneModalEl.setAttribute("aria-hidden", "true");
-      if (lastSubmittedOrderId) {
-        returnToBotChat(lastSubmittedOrderId);
-        return;
-      }
-      if (!pendingTelegramUrl) return;
-      tg?.openTelegramLink ? tg.openTelegramLink(pendingTelegramUrl) : window.open(pendingTelegramUrl, "_blank");
+      openBotChat(lastSubmittedOrderId);
     });
 
     window.openSupportChat = function(url) {
@@ -1288,13 +1390,45 @@
       }
     };
 
+    function formatStageLabel(stage) {
+      if (stage === "confirmed") return "✅ Confirmed (Payment & PO)";
+      if (stage === "preparing") return "📦 Preparing";
+      if (stage === "delivered") return "🚚 Delivered / Cleared";
+      if (stage === "cancelled") return "❌ Cancelled";
+      return "⏳ Order Received";
+    }
+
+    window.refreshOrderStatus = async function(orderId) {
+      if (!orderId) return;
+      try {
+        const res = await fetch(`${WORKER_BASE_URL}/order-status?orderId=${encodeURIComponent(orderId)}`);
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data?.ok || !data.order) return;
+        orders = orders.map(o => o.id === orderId ? { ...o, stage: data.order.stage || o.stage } : o);
+        localStorage.setItem("sahara_orders", JSON.stringify(orders));
+        renderOrders();
+      } catch {}
+    };
+
+    window.refreshAllOrderStatuses = async function() {
+      const targets = orders.filter(o => o.id).slice(0, 5);
+      await Promise.all(targets.map(o => window.refreshOrderStatus(o.id)));
+    };
+
     function renderOrders() {
       const el = document.getElementById("ordersList");
       if (!orders.length) { el.innerHTML = "No orders submitted yet."; return; }
       el.innerHTML = orders.map(o => `
         <div style="padding:10px 0;border-bottom:1px solid var(--border);color:var(--text);font-size:13px;">
-          <div class="muted" style="margin-bottom:4px;">${o.date}</div>
-          <pre style="margin:0;white-space:pre-wrap;font-family:inherit;">${o.summary}</pre>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+            <span class="muted">${o.date}</span>
+            <span class="status-pill">${formatStageLabel(o.stage)}</span>
+          </div>
+          <pre style="margin:0 0 8px;white-space:pre-wrap;font-family:inherit;">${o.summary}</pre>
+          ${o.id ? `<div style="display:flex;gap:8px;">
+            <button type="button" class="promo-apply" onclick="refreshOrderStatus('${o.id}')">Check PO Status</button>
+            <button type="button" class="promo-apply" onclick="openBotChat('${o.id}')">Open Bot</button>
+          </div>` : ""}
         </div>
       `).join("");
     }
@@ -1321,7 +1455,7 @@
         ordersPanelEl.classList.remove("active"); mePanelEl.classList.remove("active"); homeViewEl.style.display = "block";
         if (tab === "categ") { setCategory("All"); document.getElementById("catBar")?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }
         else if (tab === "home") { setCategory("All"); renderGrid(); }
-        else if (tab === "orders") { homeViewEl.style.display = "none"; ordersPanelEl.classList.add("active"); renderOrders(); }
+        else if (tab === "orders") { homeViewEl.style.display = "none"; ordersPanelEl.classList.add("active"); renderOrders(); refreshAllOrderStatuses(); }
         else if (tab === "me") { homeViewEl.style.display = "none"; mePanelEl.classList.add("active"); renderMe(); }
       });
     });

@@ -592,8 +592,22 @@
       <div class="co-card" style="display:grid;gap:10px;">
         <div id="coConfirmDetails" style="font-size:13px;line-height:1.65;white-space:pre-wrap;"></div>
         <div id="khqrBox" class="info-box" style="background:#101018;border-color:rgba(129,140,248,0.35);margin:0;">
-          <div style="font-weight:700;font-size:13px;color:#a5b4fc;margin-bottom:4px;">KHQR Reference</div>
-          <div class="muted">Attach your KHQR payment screenshot inside @saharacambodiabot after sending this order.</div>
+          <div style="font-weight:700;font-size:13px;color:#a5b4fc;margin-bottom:6px;">KHQR Payment • ស្កេនដើម្បីទូទាត់</div>
+          <div class="muted" style="margin-bottom:10px;">
+            Scan with ABA, ACLEDA, Wing, or any KHQR bank app, then attach your payment screenshot inside @saharacambodiabot after sending this order.
+          </div>
+          <div style="display:flex;justify-content:center;background:#fff;padding:10px;border-radius:12px;margin-bottom:10px;">
+            <img id="khqrImg" src="./khqr.jpg" alt="Sahara Cambodia KHQR" style="width:100%;max-width:260px;height:auto;border-radius:8px;display:block;" onerror="this.style.display='none';document.getElementById('khqrFallback').style.display='block';" />
+          </div>
+          <div id="khqrFallback" class="muted" style="display:none;color:#fca5a5;margin-bottom:8px;">
+            មិនទាន់មាន <code>khqr.jpg</code> នៅក្បែរ <code>index.html</code> ទេ។ សូម Upload រូប KHQR ឈ្មោះ <code>khqr.jpg</code> លើ GitHub។
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+            <div id="khqrAmountLabel" style="font-weight:800;font-size:14px;color:#f5f5f7;"></div>
+            <button type="button" id="copyKhqrBtn" class="promo-apply" onclick="copyOrderSummary(document.getElementById('coConfirmDetails').textContent, 'copyKhqrBtn')">
+              Copy details
+            </button>
+          </div>
         </div>
       </div>
     </div>
@@ -610,6 +624,9 @@
         សារ៉ាជាផលិតផលរបស់កូនខ្មែរ ១០០% ផលិតនៅក្នុងប្រទេសកម្ពុជា គាំទ្រផលិតផលក្នុងស្រុក បង្កើនការងារប្រជាជនខ្មែរ ថែសេដ្ឋកិច្ចជាតិ។
       </div>
       <pre id="orderDoneSummary" class="done-summary"></pre>
+      <button id="copyDoneBtn" type="button" class="btn-ghost" style="width:100%;margin-bottom:8px;" onclick="copyOrderSummary(document.getElementById('orderDoneSummary').textContent, 'copyDoneBtn')">
+        Copy Order Summary
+      </button>
       <button id="orderDoneTelegramBtn" type="button" class="done-btn">បន្តផ្ញើវិក្កយបត្រទៅ Telegram</button>
     </div>
   </div>
@@ -971,6 +988,7 @@
           `Name: ${deliveryInfo.name}`, `Phone: ${deliveryInfo.phone}`, `Address: ${deliveryInfo.address}`,
           `Timing: ${timingText}`, `Payment: ${paymentMethod}`, `Total: ${formatMoney(total)}`
         ].join("\n") + pinLink;
+        document.getElementById("khqrAmountLabel").textContent = `Amount to pay: ${formatMoney(total)}`;
         document.getElementById("khqrBox").style.display = paymentMethod === "KHQR Pay" ? "block" : "none";
       }
       renderCheckoutSummaries();
@@ -1095,6 +1113,21 @@
         orderDoneModalEl.setAttribute("aria-hidden", "false");
       }
     });
+
+    window.copyOrderSummary = async function(text, btnId) {
+      const btn = document.getElementById(btnId);
+      if (!text) return;
+      try {
+        await navigator.clipboard.writeText(text);
+        if (btn) {
+          const prev = btn.textContent;
+          btn.textContent = "Copied ✓";
+          setTimeout(() => { btn.textContent = prev; }, 1600);
+        }
+      } catch {
+        tg?.showPopup?.({ title: "Copy", message: "Long-press the summary box to copy." });
+      }
+    };
 
     document.getElementById("orderDoneTelegramBtn").addEventListener("click", () => {
       orderDoneModalEl.classList.remove("open");

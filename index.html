@@ -388,14 +388,7 @@
   </div>
 
   <div id="mePanel" class="panel">
-    <div class="section-title" style="margin-bottom:8px;">Me • គណនី & កន្លែងលក់</div>
-    <div id="meUser" style="margin-bottom:10px;font-weight:600;"></div>
-    <div class="muted" style="line-height:1.6;margin-bottom:14px;">
-      - Bot: @saharacambodiabot<br />
-      - Phnom Penh (Toul Kork & partner marts) & Siem Reap stockists
-    </div>
-
-    <div style="border-top:1px solid var(--border);padding-top:14px;margin-top:8px;">
+    <div>
       <div class="section-title" style="margin-bottom:6px;">Customer Service • ជំនួយអតិថិជន</div>
       <div class="muted" style="line-height:1.6;margin-bottom:12px;">
         មានសំណួរអំពីផលិតផល តម្លៃ ឬការដឹកជញ្ជូន? ចុចប៊ូតុងខាងក្រោមដើម្បីឆាតទៅ Telegram ភ្លាមៗ។
@@ -1169,7 +1162,10 @@
         </div>
       `).join("");
     }
-    function renderMe() { document.getElementById("meUser").textContent = defaultCustomerName; }
+    function renderMe() {
+      const el = document.getElementById("meUser");
+      if (el) el.textContent = defaultCustomerName;
+    }
 
     document.getElementById("clearRecent").addEventListener("click", () => {
       recentIds = []; localStorage.removeItem("sahara_recent"); renderRecent();

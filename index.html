@@ -1016,26 +1016,52 @@
 
     window.saveKhqrImage = async function() {
       const btn = document.getElementById("saveKhqrBtn");
-      const imgUrl = new URL("./khqr.jpg", window.location.href).href;
+      const imgEl = document.getElementById("khqrImg");
+      const rawSrc = imgEl?.getAttribute("src") || "./khqr.jpg";
+      const imgUrl = new URL(rawSrc, window.location.href).href;
+      const fileName = "sahara-khqr.jpg";
+
+      const flashBtn = (label) => {
+        if (!btn) return;
+        const prev = btn.textContent;
+        btn.textContent = label;
+        setTimeout(() => { btn.textContent = prev; }, 1800);
+      };
+
       try {
         const res = await fetch(imgUrl, { cache: "no-store" });
         if (!res.ok) throw new Error("fetch failed");
         const blob = await res.blob();
+        const file = new File([blob], fileName, { type: blob.type || "image/jpeg" });
+
+        // 1) Best on mobile browsers & WebViews that support file share sheets
+        if (navigator.canShare?.({ files: [file] })) {
+          await navigator.share({ files: [file], title: "SAHARA KHQR" });
+          flashBtn("Shared ✓");
+          return;
+        }
+
+        // 2) Telegram Mini App native download API (when supported by client version)
+        if (typeof tg?.downloadFile === "function") {
+          tg.downloadFile({ url: imgUrl, file_name: fileName });
+          flashBtn("Downloading...");
+          return;
+        }
+
+        // 3) Standard browser download fallback
         const objectUrl = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = objectUrl;
-        a.download = "sahara-khqr.jpg";
+        a.download = fileName;
         document.body.appendChild(a);
         a.click();
         a.remove();
         setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
-        if (btn) {
-          const prev = btn.textContent;
-          btn.textContent = "Saved ✓";
-          setTimeout(() => { btn.textContent = prev; }, 1600);
-        }
+        flashBtn("Saved ✓");
       } catch {
-        tg?.openLink ? tg.openLink(imgUrl) : window.open(imgUrl, "_blank");
+        if (tg?.openLink) tg.openLink(imgUrl);
+        else window.open(imgUrl, "_blank");
+        flashBtn("Opened");
       }
     };
 

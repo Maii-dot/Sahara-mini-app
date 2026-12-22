@@ -589,25 +589,41 @@
 
     <div id="coStep3" style="display:none;">
       <div class="co-section-label">Confirm & Send Order</div>
-      <div class="co-card" style="display:grid;gap:10px;">
+      <div class="co-card" style="display:grid;gap:12px;">
         <div id="coConfirmDetails" style="font-size:13px;line-height:1.65;white-space:pre-wrap;"></div>
+
         <div id="khqrBox" class="info-box" style="background:#101018;border-color:rgba(129,140,248,0.35);margin:0;">
           <div style="font-weight:700;font-size:13px;color:#a5b4fc;margin-bottom:6px;">KHQR Payment • ស្កេនដើម្បីទូទាត់</div>
           <div class="muted" style="margin-bottom:10px;">
-            Scan with ABA, ACLEDA, Wing, or any KHQR bank app, then attach your payment screenshot inside @saharacambodiabot after sending this order.
+            Save the QR code to your device, scan with ABA/ACLEDA/Wing, then attach your payment receipt below before sending.
           </div>
           <div style="display:flex;justify-content:center;background:#fff;padding:10px;border-radius:12px;margin-bottom:10px;">
-            <img id="khqrImg" src="./khqr.jpg" alt="Sahara Cambodia KHQR" style="width:100%;max-width:260px;height:auto;border-radius:8px;display:block;" onerror="this.style.display='none';document.getElementById('khqrFallback').style.display='block';" />
+            <img id="khqrImg" src="./khqr.jpg?v=2" alt="Sahara Cambodia KHQR" style="width:100%;max-width:260px;height:auto;border-radius:8px;display:block;" onerror="this.style.display='none';document.getElementById('khqrFallback').style.display='block';" />
           </div>
           <div id="khqrFallback" class="muted" style="display:none;color:#fca5a5;margin-bottom:8px;">
             មិនទាន់មាន <code>khqr.jpg</code> នៅក្បែរ <code>index.html</code> ទេ។ សូម Upload រូប KHQR ឈ្មោះ <code>khqr.jpg</code> លើ GitHub។
           </div>
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
             <div id="khqrAmountLabel" style="font-weight:800;font-size:14px;color:#f5f5f7;"></div>
-            <button type="button" id="copyKhqrBtn" class="promo-apply" onclick="copyOrderSummary(document.getElementById('coConfirmDetails').textContent, 'copyKhqrBtn')">
-              Copy details
-            </button>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" id="saveKhqrBtn" class="promo-apply" onclick="saveKhqrImage()">Save QR</button>
+              <button type="button" id="copyKhqrBtn" class="promo-apply" onclick="copyOrderSummary(document.getElementById('coConfirmDetails').textContent, 'copyKhqrBtn')">Copy details</button>
+            </div>
           </div>
+        </div>
+
+        <div class="info-box" style="background:#101018;border-color:rgba(56,189,248,0.35);margin:0;">
+          <div style="font-weight:700;font-size:13px;color:#7dd3fc;margin-bottom:6px;">Payment Reference / QR Proof • ភ្ជាប់វិក្កយបត្រទូទាត់</div>
+          <div class="muted" style="margin-bottom:10px;">
+            After paying, insert your transfer screenshot or QR receipt so it gets sent to the Telegram order group.
+          </div>
+          <input id="receiptInput" type="file" accept="image/*" style="display:none;" onchange="handleReceiptUpload(event)" />
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="promo-apply" onclick="document.getElementById('receiptInput').click()">📎 Insert QR / Receipt</button>
+            <button type="button" id="clearReceiptBtn" class="promo-apply" style="display:none;" onclick="clearReceipt()">Remove</button>
+          </div>
+          <div id="receiptStatus" class="muted" style="margin-top:8px;">No receipt attached yet.</div>
+          <img id="receiptPreview" src="" alt="Payment receipt preview" style="display:none;width:100%;max-height:240px;object-fit:contain;border-radius:10px;margin-top:10px;border:1px solid var(--border);background:#0b0b0e;" />
         </div>
       </div>
     </div>
@@ -624,6 +640,7 @@
         សារ៉ាជាផលិតផលរបស់កូនខ្មែរ ១០០% ផលិតនៅក្នុងប្រទេសកម្ពុជា គាំទ្រផលិតផលក្នុងស្រុក បង្កើនការងារប្រជាជនខ្មែរ ថែសេដ្ឋកិច្ចជាតិ។
       </div>
       <pre id="orderDoneSummary" class="done-summary"></pre>
+      <div id="doneSendStatus" class="muted" style="margin-bottom:10px;line-height:1.5;"></div>
       <button id="copyDoneBtn" type="button" class="btn-ghost" style="width:100%;margin-bottom:8px;" onclick="copyOrderSummary(document.getElementById('orderDoneSummary').textContent, 'copyDoneBtn')">
         Copy Order Summary
       </button>
@@ -705,6 +722,8 @@
     let promoDiscount = 0;
     let appliedPromoCode = "";
     let pendingTelegramUrl = "";
+    let receiptDataUrl = "";
+    let receiptName = "";
     let leafletMap = null;
     let pinMarker = null;
 
@@ -995,6 +1014,78 @@
       checkoutScreenEl.scrollTop = 0;
     }
 
+    window.saveKhqrImage = async function() {
+      const btn = document.getElementById("saveKhqrBtn");
+      const imgUrl = new URL("./khqr.jpg", window.location.href).href;
+      try {
+        const res = await fetch(imgUrl, { cache: "no-store" });
+        if (!res.ok) throw new Error("fetch failed");
+        const blob = await res.blob();
+        const objectUrl = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = objectUrl;
+        a.download = "sahara-khqr.jpg";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
+        if (btn) {
+          const prev = btn.textContent;
+          btn.textContent = "Saved ✓";
+          setTimeout(() => { btn.textContent = prev; }, 1600);
+        }
+      } catch {
+        tg?.openLink ? tg.openLink(imgUrl) : window.open(imgUrl, "_blank");
+      }
+    };
+
+    window.handleReceiptUpload = function(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const statusEl = document.getElementById("receiptStatus");
+      const previewEl = document.getElementById("receiptPreview");
+      const clearBtn = document.getElementById("clearReceiptBtn");
+      statusEl.textContent = "Processing image...";
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const maxSide = 1280;
+          let { width, height } = img;
+          if (width > maxSide || height > maxSide) {
+            if (width > height) { height = Math.round((height * maxSide) / width); width = maxSide; }
+            else { width = Math.round((width * maxSide) / height); height = maxSide; }
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, width, height);
+          receiptDataUrl = canvas.toDataURL("image/jpeg", 0.82);
+          receiptName = (file.name || "receipt").replace(/\.[^.]+$/, "") + ".jpg";
+          previewEl.src = receiptDataUrl;
+          previewEl.style.display = "block";
+          clearBtn.style.display = "inline-block";
+          statusEl.style.color = "#4ade80";
+          statusEl.textContent = `Attached: ${receiptName}`;
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    };
+
+    window.clearReceipt = function() {
+      receiptDataUrl = "";
+      receiptName = "";
+      document.getElementById("receiptInput").value = "";
+      document.getElementById("receiptPreview").style.display = "none";
+      document.getElementById("clearReceiptBtn").style.display = "none";
+      const statusEl = document.getElementById("receiptStatus");
+      statusEl.style.color = "var(--muted)";
+      statusEl.textContent = "No receipt attached yet.";
+    };
+
     document.getElementById("checkoutBtn").addEventListener("click", () => {
       if (!cart.length) return;
       closeCartSheet();
@@ -1080,6 +1171,7 @@
         const itemsText = cart.map(c => `- ${c.name} (${c.size}) x${c.qty} [${formatPriceForQty(c, c.qty)}]`).join("\n");
         const note = document.getElementById("coNoteInput").value.trim();
         const pinLine = deliveryInfo.pin ? `\nPin: https://maps.google.com/?q=${deliveryInfo.lat},${deliveryInfo.lng}` : "";
+        const proofLine = receiptName ? `\nReceipt: ${receiptName}` : "\nReceipt: Not attached";
         const fullSummary = [
           itemsText, `Subtotal: ${formatMoney(subtotal)}`,
           `Delivery: ${delivery === 0 ? "Free" : formatMoney(delivery)}`,
@@ -1087,7 +1179,7 @@
           `Total: ${formatMoney(total)}`, `Name: ${deliveryInfo.name}`, `Phone: ${deliveryInfo.phone}`,
           `Address: ${deliveryInfo.address}`, `Payment: ${paymentMethod}`, `Timing: ${deliveryTiming}`,
           note ? `Note: ${note}` : null
-        ].filter(Boolean).join("\n") + pinLine;
+        ].filter(Boolean).join("\n") + pinLine + proofLine;
 
         orders.unshift({ date: new Date().toLocaleString(), summary: fullSummary });
         orders = orders.slice(0, 15);
@@ -1098,14 +1190,39 @@
           ? `@${tgUser.username}`
           : (tgUser?.id ? `ID:${tgUser.id}` : "Guest");
 
+        const statusEl = document.getElementById("doneSendStatus");
+        statusEl.style.color = "var(--muted)";
+        statusEl.textContent = "កំពុងផ្ញើវិក្កយបត្រ និងរូបភាពទៅក្រុម Telegram...";
+
         fetch(WORKER_ORDER_URL, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ type: "order", summary: fullSummary, tgUser: tgHandle })
-        }).catch(() => {});
+          body: JSON.stringify({
+            type: "order",
+            summary: fullSummary,
+            tgUser: tgHandle,
+            receiptDataUrl,
+            receiptName
+          })
+        })
+          .then(async (res) => {
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+            statusEl.style.color = "#4ade80";
+            statusEl.textContent = receiptDataUrl
+              ? (data.photoSent
+                  ? "បានផ្ញើអត្ថបទ និងរូបភាពវិក្កយបត្រទៅក្រុម Telegram រួចរាល់។"
+                  : "បានផ្ញើអត្ថបទរួចរាល់ ប៉ុន្តែរូបភាពមិនបានផ្ញើ — សូមផ្ញើរូបភាពក្នុង Telegram។")
+              : "បានផ្ញើវិក្កយបត្រទៅក្រុម Telegram រួចរាល់។";
+          })
+          .catch(() => {
+            statusEl.style.color = "#fca5a5";
+            statusEl.textContent = "ផ្ញើស្វ័យប្រវត្តិមិនបានសម្រេច — សូមចុច Copy ឬបន្តទៅ Telegram ខាងក្រោម។";
+          });
 
         pendingTelegramUrl = `https://t.me/saharacambodiabot?text=${encodeURIComponent("បញ្ជាទិញ Sahara:\n" + fullSummary)}`;
         cart = []; promoDiscount = 0; appliedPromoCode = ""; updateBadge();
+        clearReceipt();
         checkoutScreenEl.classList.remove("open");
         checkoutScreenEl.setAttribute("aria-hidden", "true");
         document.getElementById("orderDoneSummary").textContent = fullSummary;

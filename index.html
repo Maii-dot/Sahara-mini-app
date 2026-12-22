@@ -393,7 +393,7 @@
       <div class="muted" style="line-height:1.6;margin-bottom:12px;">
         មានសំណួរអំពីផលិតផល តម្លៃ ឬការដឹកជញ្ជូន? ចុចប៊ូតុងខាងក្រោមដើម្បីឆាតទៅ Telegram ភ្លាមៗ។
       </div>
-      <button type="button" class="btn" onclick="openSupportChat('https://t.me/saharacambodiabot')" style="display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;">
+      <button type="button" class="btn" onclick="openSupportChat('https://t.me/Kruy_sokleng')" style="display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;">
         <span>💬</span>
         <span>ទាក់ទងទៅកាន់អតិថិជនរបស់យើង</span>
       </button>
@@ -1083,7 +1083,7 @@
         fetch(WORKER_ORDER_URL, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ summary: fullSummary, tgUser: tgHandle })
+          body: JSON.stringify({ type: "order", summary: fullSummary, tgUser: tgHandle })
         }).catch(() => {});
 
         pendingTelegramUrl = `https://t.me/saharacambodiabot?text=${encodeURIComponent("បញ្ជាទិញ Sahara:\n" + fullSummary)}`;
@@ -1134,6 +1134,7 @@
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
+            type: "feedback",
             summary: `⭐ Customer Feedback:\n${text}`,
             tgUser: tgHandle
           })
